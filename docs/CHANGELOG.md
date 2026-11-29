@@ -1,6 +1,140 @@
 # Changelog
 
+## 2026-11-29 – Typecheck- und Biome-Meldungen behoben
+
+**Typ:** fix
+
+**Zusammenfassung:** Der `baseUrl`-Fehler, den VS Code mit TypeScript 6 meldete, ist behoben. `bun run check` läuft jetzt ohne Fehler, Warnungen und Infos (vorher 4 Fehler, 15 Warnungen, 2 Infos). Am Aussehen ändert sich nichts.
+
+**Geänderte Dateien:**
+
+- `tsconfig.web.json` – `baseUrl` entfernt, `paths` relativ mit `./`
+- `CLAUDE.md`, `docs/*.md` – Markdown mit `biome format --write` formatiert (nur Tabellen und Leerzeilen)
+- `src/renderer/index.html` – `lang="de"`
+- `src/main/index.ts` – `process.env.ELECTRON_RENDERER_URL` statt Index-Zugriff
+- `src/renderer/src/App.tsx`:
+  - Nav-Eintrag "Board" als Button mit `aria-current`
+  - `autoFocus` durch Refs mit `useEffect` ersetzt
+  - `biome-ignore` mit Begründung an Menü-Containern, Kanban-Spalten und Backdrops
+- `src/renderer/src/components/PageEditor.tsx` – `biome-ignore` am Backdrop des Lösch-Dialogs
+- `src/renderer/src/assets/main.css`:
+  - `.nav-link` mit Button-Reset
+  - Selektoren für Kontextmenü-Icons und `.has-toggle input` vereinfacht
+  - doppelte `.login-error`-Regel zusammengeführt
+  - `biome-ignore` für `!important` bei reduzierter Bewegung
+- `src/renderer/src/assets/logo.svg` – `<title>` ergänzt
+- `docs/PROJECT_STRUCTURE.md` – Konventionen zu Biome, Barrierefreiheit und tsconfig, offene Punkte aktualisiert
+
+**Hinweise:**
+
+- `.login-error` nutzt weiterhin feste Farbwerte statt Tokens.
+- Dialoge schließen nicht per Escape.
+
+## 2026-11-29 – Auswahlfelder vereinheitlicht
+
+**Typ:** style
+**Zusammenfassung:** Die Auswahlfelder in den Ticket-Dialogen und auf den Karten nutzen denselben Pfeil und denselben Einzug. "Zugewiesen an" ist ein Select statt eines Freitextfelds mit Vorschlägen.
+**Geänderte Dateien:**
+- `src/renderer/src/assets/main.css`:
+  - `.form-field select` ohne nativen Pfeil, lucide-Chevron 16px, 12px vom Rand, Text bündig mit den Eingabefeldern
+  - `.status-select-label select` mit demselben Pfeil (14px), Hover setzt `background-color`
+- `src/renderer/src/App.tsx` – "Zugewiesen an" als `<select>` aus aktiven Benutzern, `datalist` entfernt
+- `docs/PROJECT_STRUCTURE.md` – Dialoge, Board, Konvention für Selects
+  **Hinweise:**
+- Ein gelöschter oder unbekannter Benutzer bleibt bei bestehenden Tickets als Option erhalten.
+- Vorschlag: Startwert für neue Tickets auf den ersten aktiven Benutzer setzen (derzeit erster geladener Benutzer).
+
+## 2026-11-29 – Seiteneditor mit unslop poliert
+
+**Typ:** style
+**Zusammenfassung:** Der Dokumentationseditor wurde mit dem Skill `unslop` im Polish-Modus überarbeitet. Autosave und Aufbau bleiben, das CSS steht in einem eigenen Abschnitt.
+**Geänderte Dateien:**
+- `src/renderer/src/components/PageEditor.tsx`:
+  - Toolbar mit lucide-Icons (`Heading1`, `Heading2`, `Bold`, `Italic`, `List`, `ListOrdered`, `TextQuote`, `Code`) statt Textkürzeln, `title` als Tooltip
+  - Editor-Breadcrumb und Markdown-Hinweis entfernt, Prop `projectName` entfällt
+  - Kürzere Texte: "Gespeichert", "Nicht gespeichert", "Speichern", "Neue Unterseite", Platzhalter "Text eingeben"
+  - Seite löschen über einen App-Dialog statt `window.confirm`
+- `src/renderer/src/App.tsx` – Prop `projectName` am `PageEditor` entfernt
+- `src/renderer/src/assets/main.css`:
+  - Editor-Regeln in den Abschnitt "Seiteneditor" verschoben, doppelte `.page-delete-button`-Regel zusammengeführt
+  - Abstände auf 4px-Raster, Farben aus Tokens, violetten Toolbar-Zustand ersetzt
+  - Bedienelemente 12px statt 9 bis 10px, Titel und Überschriften 600
+  - Kopf-Buttons einheitlich 32px, Toolbar-Radius 8px, Code in `Cascadia Mono`
+  - Aufzählungszeichen und Nummern in Editor-Listen wieder sichtbar
+- `docs/PROJECT_STRUCTURE.md` – Beschreibung von `PageEditor`, Aufbau von `main.css`, offene Punkte
+  **Hinweise:**
+- Die fehlenden Aufzählungszeichen waren ein bestehender Fehler (Reset in `base.css` und Tailwind-Preflight).
+- Vorschlag: "Seite löschen" sperren, solange die Seite Unterseiten hat. Dafür braucht `PageEditor` eine Prop wie `hasChildren` aus `App.tsx`. Das Backend antwortet in diesem Fall mit 409.
+
+## 2026-11-29 – Dialoge mit unslop poliert
+
+**Typ:** style
+**Zusammenfassung:** Ticket- und Projektdialoge wurden mit dem Skill `unslop` im Polish-Modus überarbeitet. Aufbau und Felder bleiben, das CSS steht in einem einzigen Abschnitt.
+**Geänderte Dateien:**
+- `src/renderer/src/App.tsx`:
+  - Schließen-Zeichen durch lucide `X` ersetzt, `type="button"` an den Schließen-Buttons
+  - Eyebrows "PROJEKTVERWALTUNG" und "PROJEKT LÖSCHEN" entfernt, Projektname im Ticket-Dialog in normaler Schreibung
+  - Überschrift "Bist du sicher?" heißt "Projekt löschen", alle Platzhalter entfernt
+  - "Status" und "Label" in einer gemeinsamen Formularzeile
+  - Gekürzte Ticket-ID in Mono im Dialog "Ticket bearbeiten"
+  - "Projekt löschen" gesperrt, solange das Projekt Dokumentationsseiten hat
+- `src/renderer/src/assets/main.css`:
+  - Dialog-Regeln aus vier Design-Durchgängen in den Abschnitt "Dialoge" zusammengeführt (2145 auf etwa 2030 Zeilen)
+  - Abstände auf 4px-Raster, Farben aus Tokens, neutraler Backdrop
+  - Lösch-Button rot über `--danger`, gesperrte Dialog-Buttons blass
+  - Überschrift 600, Labels 500, Dialog-Radius 12px, Lösch-Text in `--font-size-md`
+- `docs/PROJECT_STRUCTURE.md` – Aufbau von `main.css`, offene Punkte
+  **Hinweise:**
+- `.secondary-button` gilt auch im Seiteneditor, dort ist optisch nichts verändert.
+- Offen: Seiteneditor als nächster Kandidat für unslop.
+
+## 2026-11-29 – Board und Sidebar mit unslop poliert
+
+**Typ:** style
+**Zusammenfassung:** Board-Seite und Sidebar wurden mit dem Skill `unslop` im Polish-Modus überarbeitet. Palette, Spalten- und Kartenaufbau bleiben, behoben wurden die Befunde aus dem Audit.
+**Geänderte Dateien:**
+- `src/renderer/src/App.tsx`:
+  - Sidebar-Labels in normaler Schreibung, Spalte "Done" heißt "Erledigt", Platzhalter "Suchen"
+  - Beschreibung unter dem Titel zeigt "X Tickets, Y in Arbeit" aus den Projektdaten
+  - "Gemeinsames Board" als Text ohne Icon
+  - Suche in die Kopfzeile neben "Ticket erstellen" verschoben, eigene Toolbar-Zeile entfernt
+  - "+"-Button im Spaltenkopf entfernt (gleiche Funktion wie "Ticket hinzufügen")
+  - Icons in der Chrome einheitlich 16px
+- `src/renderer/src/assets/main.css`, Abschnitt Board und Sidebar:
+  - Etwa 40 Abstände auf das 4px-Raster, Nav- und Projektzeilen 32px hoch
+  - Akzent bei aktiver Nav, Avataren und Projektkachel durch neutrale Flächen ersetzt
+  - Gewichte 500, Projekttitel 600, keine Sperrung bei Labels
+  - Zähler als Text statt Pills, Spaltenradius 12px, Markenname 18px, Initialen 11px
+  - `.board-toolbar`, `.toolbar-actions` und `.column-add` entfernt, Kopfzeile bricht bei wenig Platz um
+- `docs/PROJECT_STRUCTURE.md` – Beschreibung von Board und CSS-Abschnitt
+  **Hinweise:**
+- Der Statuswert `done` bleibt, nur die Anzeige ist deutsch.
+- Vorschlag: Strichstärke 1.5 für alle lucide-Icons (App-weit, eigene Aufgabe).
+- Offen: Dialoge, Formulare und Seiteneditor als nächste Kandidaten für unslop.
+
+## 2026-11-29 – Login-Seite mit unslop poliert
+
+**Typ:** style
+**Zusammenfassung:** Die Login-Seite wurde mit dem Skill `unslop` im Polish-Modus überarbeitet. Palette, Aufteilung und Komponenten bleiben, behoben wurden nur die Befunde aus dem Audit.
+**Geänderte Dateien:**
+- `src/renderer/src/components/Login.tsx`:
+  - Eyebrows, Footer "Sichere Anmeldung" und Feature "KI-Assistent für Tickets" (samt `Sparkles`) entfernt
+  - Neue Überschrift "Tickets und Doku für jedes Projekt an einem Ort"
+  - Beschreibung "Mit deinem SowaBoard-Konto" bzw. "Neues SowaBoard-Konto anlegen"
+  - Platzhalter beim Login entfernt
+- `src/renderer/src/assets/main.css`, Abschnitt Login:
+  - Abstände auf dem 4px-Raster, Feld und Button 40px hoch
+  - Radialer Farbschleier entfernt, Feature-Icons gedämpft
+  - Gewichte 500 statt 600/650
+  - `.login-eyebrow`, `.login-aside-footer` und `.login-status-mark` entfernt
+  - Intro links vertikal mittig statt am unteren Rand
+- `docs/PROJECT_STRUCTURE.md` – Beschreibung des Logins, Biome-Stand
+  **Hinweise:**
+- Offen: Die Fehlermeldung beim Login enthält weiterhin das IPC-Präfix und den englischen Backend-Text.
+- Vorschlag für später: Statt der Feature-Liste eine in Code gebaute Board-Vorschau als Moment auf der linken Seite.
+
 ## 2026-11-26 – KI-Chat entfernt
+
 **Typ:** chore
 **Zusammenfassung:** Der Gemini-Chat ist vollständig ausgebaut: UI, IPC-Kanäle, Main-Prozess-Anbindung und CSS. Er soll später neu gebaut werden.
 **Geänderte Dateien:**
@@ -11,11 +145,12 @@
 - `src/renderer/src/assets/main.css` – Abschnitt KI-Chat entfernt (2756 auf 2204 Zeilen)
 - `README.md` – Abschnitt KI-Chat entfernt
 - `docs/PROJECT_STRUCTURE.md`, `docs/API.md` – KI-Chat und Gemini-API entfernt
-**Hinweise:**
+  **Hinweise:**
 - Die KI-Dateien waren nie committet und sind nicht in der Git-Historie.
 - Ein früher gespeicherter Schlüssel liegt weiter unter `userData/gemini-api-key.enc` und wird nicht mehr gelesen.
 
 ## 2026-11-26 – Code nach Unslop-Regeln bereinigt
+
 **Typ:** refactor
 **Zusammenfassung:** Template-Kommentare, toter Code, lose Casts, eine Non-null Assertion und doppelte Hilfsfunktionen entfernt. Das Verhalten bleibt gleich.
 **Geänderte Dateien:**
@@ -27,11 +162,12 @@
 - `src/shared/guards.ts` – neu, gemeinsames `isRecord`
 - `src/main/api.ts`, `src/main/auth.ts`, `src/main/ai.ts` – lokale `isRecord`-Kopien entfernt
 - `src/renderer/src/components/Versions.tsx` – gelöscht
-**Hinweise:**
+  **Hinweise:**
 - `isRecord` schließt jetzt überall Arrays aus. Vorher galt das nur in `ai.ts`.
 - Offen: Biome-Fehler aus Format und Import-Sortierung (automatisch behebbar), Zod für die IPC-Validierung, Aufteilung von `App.tsx`.
 
 ## 2026-11-25 – Login-Seite überarbeitet
+
 **Typ:** style
 **Zusammenfassung:**
 - Die Login-Seite passt zum überarbeiteten Board: Tokens, Akzentfarbe, Fokusringe und lucide-Icons.
@@ -48,6 +184,7 @@
 - Offen: Fehlermeldungen beim Login enthalten das Electron-IPC-Präfix und den englischen Backend-Text.
 
 ## 2026-11-25 – Design von Board und Sidebar verfeinert
+
 **Typ:** style
 **Zusammenfassung:**
 - Board und Sidebar behalten den hellen Look mit blauem Akzent. Sie sind jetzt einheitlicher, besser lesbar und frei von Darstellungsfehlern.
@@ -66,10 +203,11 @@
 - Dialoge, Login, Seiteneditor und KI-Chat sind unverändert. Der Button „Projekt löschen" ist weiterhin blau statt rot.
 
 ## 2026-11-25 – Projektdokumentation angelegt
+
 **Typ:** docs
 **Zusammenfassung:** Das Projekt wurde einmal vollständig analysiert und das Ergebnis in `/docs` festgehalten. Dabei wurde kein Code geändert.
 **Geänderte Dateien:**
 - `docs/PROJECT_STRUCTURE.md` – neu: Architektur, IPC-Kanäle, Scripts, Konventionen, bekannte Abweichungen
 - `docs/API.md` – neu: Übersicht der Backend-Endpunkte aus `openapi/openapi.yaml`
 - `docs/CHANGELOG.md` – neu
-**Hinweise:** Bei der Analyse war Biome `check` fehlgeschlagen (14 Fehler, 69 Warnungen), der Typecheck bestanden. Wo das externe Backend liegt, ist noch nicht dokumentiert.
+  **Hinweise:** Bei der Analyse war Biome `check` fehlgeschlagen (14 Fehler, 69 Warnungen), der Typecheck bestanden. Wo das externe Backend liegt, ist noch nicht dokumentiert.

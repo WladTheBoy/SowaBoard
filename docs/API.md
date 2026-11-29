@@ -11,35 +11,35 @@ Das Backend ist ein separates Projekt und nicht Teil dieses Repos. Diese Übersi
 
 ## Endpunkte
 
-| Methode | Pfad | Zweck | Auth | In der App genutzt |
-|---|---|---|---|---|
-| GET | `/` | Backend-Status (Text) | nein | nein |
-| GET | `/health/db` | Datenbankverbindung prüfen (200 / 503) | nein | nein |
-| POST | `/auth/register` | Benutzer registrieren, liefert Token | nein | ja (`main/auth.ts`) |
-| POST | `/auth/login` | Anmelden, liefert Token | nein | ja (`main/auth.ts`) |
-| GET | `/auth/me` | Angemeldeten Benutzer abrufen | ja | nur als Typ |
-| GET | `/users` | Benutzer auflisten | ja | ja (Vorschläge für Zuständige) |
-| POST | `/users` | Benutzer anlegen | ja | nein |
-| GET | `/users/{id}` | Benutzer abrufen | ja | nein |
-| PATCH | `/users/{id}` | Benutzer ändern | ja | nein |
-| DELETE | `/users/{id}` | Benutzer löschen | ja | nein |
-| GET | `/projects` | Projekte auflisten | ja | ja (Board, KI) |
-| POST | `/projects` | Projekt anlegen | ja | ja |
-| GET | `/projects/{id}` | Projekt abrufen | ja | nein |
-| PATCH | `/projects/{id}` | Projekt ändern (Umbenennen) | ja | ja |
-| DELETE | `/projects/{id}` | Projekt löschen | ja | ja |
-| GET | `/tickets` | Tickets auflisten | ja | ja (Board, KI) |
-| POST | `/tickets` | Ticket anlegen | ja | ja (Board, KI) |
-| GET | `/tickets/{id}` | Ticket abrufen | ja | ja (KI-Prüfung vor Update/Delete) |
-| PATCH | `/tickets/{id}` | Ticket ändern | ja | ja (Board, KI) |
-| DELETE | `/tickets/{id}` | Ticket löschen | ja | ja (Board, KI) |
-| GET | `/pages` | Dokumentationsseiten auflisten | ja | ja |
-| POST | `/pages` | Seite anlegen | ja | ja |
-| GET | `/pages/{id}` | Seite abrufen | ja | nein |
-| PATCH | `/pages/{id}` | Seite ändern (Titel, Inhalt) | ja | ja |
-| DELETE | `/pages/{id}` | Seite löschen | ja | ja |
-| GET | `/ticket-statuses` | Erlaubte Ticket-Status | ja | nein (Werte sind im Code fest) |
-| GET | `/ticket-priorities` | Erlaubte Prioritäten | ja | nein (Werte sind im Code fest) |
+| Methode | Pfad                 | Zweck                                  | Auth | In der App genutzt                |
+| ------- | -------------------- | -------------------------------------- | ---- | --------------------------------- |
+| GET     | `/`                  | Backend-Status (Text)                  | nein | nein                              |
+| GET     | `/health/db`         | Datenbankverbindung prüfen (200 / 503) | nein | nein                              |
+| POST    | `/auth/register`     | Benutzer registrieren, liefert Token   | nein | ja (`main/auth.ts`)               |
+| POST    | `/auth/login`        | Anmelden, liefert Token                | nein | ja (`main/auth.ts`)               |
+| GET     | `/auth/me`           | Angemeldeten Benutzer abrufen          | ja   | nur als Typ                       |
+| GET     | `/users`             | Benutzer auflisten                     | ja   | ja (Vorschläge für Zuständige)    |
+| POST    | `/users`             | Benutzer anlegen                       | ja   | nein                              |
+| GET     | `/users/{id}`        | Benutzer abrufen                       | ja   | nein                              |
+| PATCH   | `/users/{id}`        | Benutzer ändern                        | ja   | nein                              |
+| DELETE  | `/users/{id}`        | Benutzer löschen                       | ja   | nein                              |
+| GET     | `/projects`          | Projekte auflisten                     | ja   | ja (Board, KI)                    |
+| POST    | `/projects`          | Projekt anlegen                        | ja   | ja                                |
+| GET     | `/projects/{id}`     | Projekt abrufen                        | ja   | nein                              |
+| PATCH   | `/projects/{id}`     | Projekt ändern (Umbenennen)            | ja   | ja                                |
+| DELETE  | `/projects/{id}`     | Projekt löschen                        | ja   | ja                                |
+| GET     | `/tickets`           | Tickets auflisten                      | ja   | ja (Board, KI)                    |
+| POST    | `/tickets`           | Ticket anlegen                         | ja   | ja (Board, KI)                    |
+| GET     | `/tickets/{id}`      | Ticket abrufen                         | ja   | ja (KI-Prüfung vor Update/Delete) |
+| PATCH   | `/tickets/{id}`      | Ticket ändern                          | ja   | ja (Board, KI)                    |
+| DELETE  | `/tickets/{id}`      | Ticket löschen                         | ja   | ja (Board, KI)                    |
+| GET     | `/pages`             | Dokumentationsseiten auflisten         | ja   | ja                                |
+| POST    | `/pages`             | Seite anlegen                          | ja   | ja                                |
+| GET     | `/pages/{id}`        | Seite abrufen                          | ja   | nein                              |
+| PATCH   | `/pages/{id}`        | Seite ändern (Titel, Inhalt)           | ja   | ja                                |
+| DELETE  | `/pages/{id}`        | Seite löschen                          | ja   | ja                                |
+| GET     | `/ticket-statuses`   | Erlaubte Ticket-Status                 | ja   | nein (Werte sind im Code fest)    |
+| GET     | `/ticket-priorities` | Erlaubte Prioritäten                   | ja   | nein (Werte sind im Code fest)    |
 
 ## Wichtige Felder
 

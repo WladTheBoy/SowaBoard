@@ -11,9 +11,9 @@ import {
   Search,
   SquareKanban,
   Trash2,
-  Users
+  X
 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   api,
   apiErrorMessage,
@@ -43,7 +43,7 @@ type ProjectDialog =
 const columns: { id: TicketStatus; title: string; color: string }[] = [
   { id: 'todo', title: 'Zu erledigen', color: 'slate' },
   { id: 'in-progress', title: 'In Arbeit', color: 'blue' },
-  { id: 'done', title: 'Done', color: 'green' }
+  { id: 'done', title: 'Erledigt', color: 'green' }
 ]
 
 const priorities: TicketPriority[] = ['Niedrig', 'Mittel', 'Hoch']
@@ -94,6 +94,8 @@ function Board({
   const [ticketLabel, setTicketLabel] = useState('Allgemein')
   const [draggedTicketId, setDraggedTicketId] = useState<string | null>(null)
   const [dropTargetStatus, setDropTargetStatus] = useState<TicketStatus | null>(null)
+  const projectNameInputRef = useRef<HTMLInputElement>(null)
+  const ticketTitleInputRef = useRef<HTMLInputElement>(null)
 
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? null
   const selectedPage = pages.find((page) => page.id === selectedPageId) ?? null
@@ -169,6 +171,14 @@ function Board({
   useEffect(() => {
     void loadBoard()
   }, [loadBoard])
+
+  useEffect(() => {
+    if (projectDialog) projectNameInputRef.current?.focus()
+  }, [projectDialog])
+
+  useEffect(() => {
+    if (isCreateOpen) ticketTitleInputRef.current?.focus()
+  }, [isCreateOpen])
 
   const filteredTickets = projectTickets.filter((ticket) => {
     const query = search.trim().toLocaleLowerCase('de')
@@ -306,6 +316,13 @@ function Board({
 
   const countForStatus = (status: TicketStatus): number =>
     projectTickets.filter((ticket) => ticket.status === status).length
+
+  const activeUsernames = users.filter((user) => !user.isDeleted).map((user) => user.username)
+  // Gelöschte oder unbekannte Zuweisungen bestehender Tickets bleiben als Option erhalten.
+  const assigneeOptions =
+    ticketAssignee && !activeUsernames.includes(ticketAssignee)
+      ? [...activeUsernames, ticketAssignee]
+      : activeUsernames
 
   const openProjectDialog = (dialog: Exclude<ProjectDialog, null>): void => {
     if (dialog.mode === 'rename') {
@@ -474,7 +491,7 @@ function Board({
           type="button"
         >
           <span aria-hidden="true" className="page-nav-icon">
-            {page.icon || <FileText size={14} />}
+            {page.icon || <FileText size={16} />}
           </span>
           <span className="page-nav-title">{page.title || 'Unbenannte Seite'}</span>
         </button>,
@@ -492,26 +509,24 @@ function Board({
         </a>
 
         <nav className="main-nav" aria-label="Hauptnavigation">
-          <span className="nav-heading">ARBEITSBEREICH</span>
-          <a
+          <span className="nav-heading">Arbeitsbereich</span>
+          <button
             className={`nav-link${selectedPage ? '' : ' active'}`}
-            href="#board"
-            onClick={(event) => {
-              event.preventDefault()
-              setSelectedPageId('')
-            }}
+            aria-current={selectedPage ? undefined : 'page'}
+            onClick={() => setSelectedPageId('')}
+            type="button"
           >
             <span aria-hidden="true" className="nav-icon">
               <SquareKanban size={16} />
             </span>
             Board
             <span className="nav-count">{projectTickets.length}</span>
-          </a>
+          </button>
         </nav>
 
         <div className="sidebar-projects">
           <div className="project-heading">
-            <span className="nav-heading">PROJEKTE</span>
+            <span className="nav-heading">Projekte</span>
             <button
               className="icon-button small-icon"
               aria-label="Projekt hinzufügen"
@@ -519,12 +534,13 @@ function Board({
               title="Projekt hinzufügen"
               type="button"
             >
-              <Plus aria-hidden="true" size={15} />
+              <Plus aria-hidden="true" size={16} />
             </button>
           </div>
           <div className="project-list">
             {projects.map((project) => (
               <div className="project-group" key={project.id}>
+                {/* biome-ignore lint/a11y/noStaticElementInteractions: Schließt das Menü, sobald der Fokus den Bereich verlässt. Bedient wird über die enthaltenen Buttons. */}
                 <div
                   className={`project-item${activeProjectId === project.id ? ' is-active' : ''}${expandedProjectIds.has(project.id) ? ' is-expanded' : ''}`}
                   onBlur={(event) => {
@@ -556,7 +572,7 @@ function Board({
                     title="Dokumentationen ein- oder ausklappen"
                     type="button"
                   >
-                    <ChevronRight aria-hidden="true" className="project-expand-chevron" size={14} />
+                    <ChevronRight aria-hidden="true" className="project-expand-chevron" size={16} />
                   </button>
                   <button
                     className="icon-button project-menu-trigger"
@@ -579,7 +595,7 @@ function Board({
                         onClick={() => openProjectDialog({ mode: 'rename', projectId: project.id })}
                         type="button"
                       >
-                        <Pencil aria-hidden="true" size={14} /> Umbenennen
+                        <Pencil aria-hidden="true" size={16} /> Umbenennen
                       </button>
                       <button
                         className="delete-project-action"
@@ -587,7 +603,7 @@ function Board({
                         onClick={() => openProjectDialog({ mode: 'delete', projectId: project.id })}
                         type="button"
                       >
-                        <Trash2 aria-hidden="true" size={14} /> Löschen
+                        <Trash2 aria-hidden="true" size={16} /> Löschen
                       </button>
                     </div>
                   )}
@@ -600,7 +616,7 @@ function Board({
                       onClick={() => void createPage(project.id)}
                       type="button"
                     >
-                      <Plus aria-hidden="true" size={14} /> Neue Seite
+                      <Plus aria-hidden="true" size={16} /> Neue Seite
                     </button>
                   </div>
                 )}
@@ -687,7 +703,6 @@ function Board({
               onDelete={deletePage}
               onSave={savePage}
               page={selectedPage}
-              projectName={activeProject.name}
             />
           ) : (
             <>
@@ -698,31 +713,27 @@ function Board({
                       {activeProject.name.charAt(0).toUpperCase()}
                     </span>
                     <h1>{activeProject.name}</h1>
-                    <span className="private-badge">
-                      <Users aria-hidden="true" size={12} /> Gemeinsames Board
-                    </span>
+                    <span className="private-badge">Gemeinsames Board</span>
                   </div>
-                  <p>Projekte und Aufgaben werden mit dem Backend synchronisiert.</p>
+                  <p>
+                    {projectTickets.length === 1 ? '1 Ticket' : `${projectTickets.length} Tickets`},{' '}
+                    {countForStatus('in-progress')} in Arbeit
+                  </p>
                 </div>
                 <div className="project-header-actions">
-                  <button className="primary-button" onClick={openTicketCreator} type="button">
-                    <Plus aria-hidden="true" size={16} /> Ticket erstellen
-                  </button>
-                </div>
-              </section>
-
-              <section className="board-toolbar" aria-label="Board-Werkzeuge">
-                <div className="toolbar-actions">
                   <label className="search-box">
-                    <Search aria-hidden="true" size={15} />
+                    <Search aria-hidden="true" size={16} />
                     <input
                       type="search"
-                      placeholder="Tickets suchen..."
+                      placeholder="Suchen"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                       aria-label="Tickets suchen"
                     />
                   </label>
+                  <button className="primary-button" onClick={openTicketCreator} type="button">
+                    <Plus aria-hidden="true" size={16} /> Ticket erstellen
+                  </button>
                 </div>
               </section>
 
@@ -732,6 +743,7 @@ function Board({
                     (ticket) => ticket.status === column.id
                   )
                   return (
+                    // biome-ignore lint/a11y/noStaticElementInteractions: Drag-and-drop ergänzt die Maus. Per Tastatur wird der Status über das Select auf der Karte geändert.
                     <section
                       className={`kanban-column${dropTargetStatus === column.id ? ' drag-over' : ''}`}
                       key={column.id}
@@ -753,15 +765,6 @@ function Board({
                           <h2>{column.title}</h2>
                           <span className="column-count">{countForStatus(column.id)}</span>
                         </div>
-                        <button
-                          className="icon-button column-add"
-                          aria-label={`Ticket zu ${column.title} hinzufügen`}
-                          onClick={openTicketCreator}
-                          title="Ticket hinzufügen"
-                          type="button"
-                        >
-                          <Plus aria-hidden="true" size={16} />
-                        </button>
                       </div>
 
                       <div className="ticket-list">
@@ -780,6 +783,7 @@ function Board({
                               setDropTargetStatus(null)
                             }}
                           >
+                            {/* biome-ignore lint/a11y/noStaticElementInteractions: Schließt das Menü, sobald der Fokus den Bereich verlässt. Bedient wird über die enthaltenen Buttons. */}
                             <div
                               className="ticket-topline"
                               onBlur={(event) => {
@@ -813,7 +817,7 @@ function Board({
                                     onClick={() => openTicketEditor(ticket)}
                                     type="button"
                                   >
-                                    <Pencil aria-hidden="true" size={14} /> Bearbeiten
+                                    <Pencil aria-hidden="true" size={16} /> Bearbeiten
                                   </button>
                                   <button
                                     className="delete-ticket-action"
@@ -821,7 +825,7 @@ function Board({
                                     onClick={() => void deleteTicket(ticket.id)}
                                     type="button"
                                   >
-                                    <Trash2 aria-hidden="true" size={14} /> Löschen
+                                    <Trash2 aria-hidden="true" size={16} /> Löschen
                                   </button>
                                 </div>
                               )}
@@ -886,7 +890,7 @@ function Board({
                           onClick={openTicketCreator}
                           type="button"
                         >
-                          <Plus aria-hidden="true" size={14} /> Ticket hinzufügen
+                          <Plus aria-hidden="true" size={16} /> Ticket hinzufügen
                         </button>
                       </div>
                     </section>
@@ -899,6 +903,7 @@ function Board({
       </section>
 
       {projectDialog && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: Klick auf den Hintergrund ergänzt den Schließen-Button für die Maus.
         <div
           className="modal-backdrop"
           onMouseDown={(event) => {
@@ -915,15 +920,15 @@ function Board({
               <>
                 <div className="modal-heading">
                   <div>
-                    <span className="modal-eyebrow">PROJEKT LÖSCHEN</span>
-                    <h2 id="project-modal-title">Bist du sicher?</h2>
+                    <h2 id="project-modal-title">Projekt löschen</h2>
                   </div>
                   <button
                     className="icon-button modal-close"
                     onClick={() => setProjectDialog(null)}
                     aria-label="Dialog schließen"
+                    type="button"
                   >
-                    ×
+                    <X aria-hidden="true" size={16} />
                   </button>
                 </div>
                 <p className="project-delete-message">
@@ -943,7 +948,9 @@ function Board({
                   <button
                     type="button"
                     className="primary-button danger-button"
-                    disabled={isMutating}
+                    disabled={
+                      isMutating || pages.some((page) => page.projectId === projectDialog.projectId)
+                    }
                     onClick={() => void deleteProject(projectDialog.projectId)}
                   >
                     Projekt löschen
@@ -954,7 +961,6 @@ function Board({
               <>
                 <div className="modal-heading">
                   <div>
-                    <span className="modal-eyebrow">PROJEKTVERWALTUNG</span>
                     <h2 id="project-modal-title">
                       {projectDialog.mode === 'create' ? 'Neues Projekt' : 'Projekt umbenennen'}
                     </h2>
@@ -963,8 +969,9 @@ function Board({
                     className="icon-button modal-close"
                     onClick={() => setProjectDialog(null)}
                     aria-label="Dialog schließen"
+                    type="button"
                   >
-                    ×
+                    <X aria-hidden="true" size={16} />
                   </button>
                 </div>
                 <form onSubmit={saveProject}>
@@ -973,10 +980,9 @@ function Board({
                       Projektname <b>*</b>
                     </span>
                     <input
-                      autoFocus
+                      ref={projectNameInputRef}
                       required
                       maxLength={60}
-                      placeholder="Zum Beispiel: Website Relaunch"
                       value={projectName}
                       onChange={(event) => setProjectName(event.target.value)}
                     />
@@ -1001,6 +1007,7 @@ function Board({
       )}
 
       {isCreateOpen && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: Klick auf den Hintergrund ergänzt den Schließen-Button für die Maus.
         <div
           className="modal-backdrop"
           onMouseDown={(event) => {
@@ -1015,15 +1022,23 @@ function Board({
           >
             <div className="modal-heading">
               <div>
-                <span className="modal-eyebrow">{activeProject?.name.toLocaleUpperCase('de')}</span>
+                <span className="modal-eyebrow">
+                  {activeProject?.name}
+                  {editingTicketId && (
+                    <span className="ticket-id" title={editingTicketId}>
+                      {editingTicketId.slice(0, 8)}
+                    </span>
+                  )}
+                </span>
                 <h2 id="modal-title">{editingTicketId ? 'Ticket bearbeiten' : 'Neues Ticket'}</h2>
               </div>
               <button
                 className="icon-button modal-close"
                 onClick={closeTicketDialog}
                 aria-label="Dialog schließen"
+                type="button"
               >
-                ×
+                <X aria-hidden="true" size={16} />
               </button>
             </div>
             <form onSubmit={createTicket}>
@@ -1032,10 +1047,9 @@ function Board({
                   Titel <b>*</b>
                 </span>
                 <input
-                  autoFocus
+                  ref={ticketTitleInputRef}
                   required
                   maxLength={100}
-                  placeholder="Was muss erledigt werden?"
                   value={ticketTitle}
                   onChange={(event) => setTicketTitle(event.target.value)}
                 />
@@ -1045,7 +1059,6 @@ function Board({
                 <textarea
                   rows={3}
                   maxLength={500}
-                  placeholder="Weitere Details zum Ticket..."
                   value={ticketDescription}
                   onChange={(event) => setTicketDescription(event.target.value)}
                 />
@@ -1053,19 +1066,17 @@ function Board({
               <div className="form-row">
                 <label className="form-field">
                   <span>Zugewiesen an</span>
-                  <input
-                    placeholder="Name"
-                    maxLength={40}
-                    list="backend-users"
+                  <select
                     required
                     value={ticketAssignee}
                     onChange={(event) => setTicketAssignee(event.target.value)}
-                  />
-                  <datalist id="backend-users">
-                    {users.map((user) => (
-                      <option key={user.id} value={user.username} />
+                  >
+                    {assigneeOptions.map((username) => (
+                      <option key={username} value={username}>
+                        {username}
+                      </option>
                     ))}
-                  </datalist>
+                  </select>
                 </label>
                 <label className="form-field">
                   <span>Priorität</span>
@@ -1082,30 +1093,32 @@ function Board({
                   </select>
                 </label>
               </div>
-              <label className="form-field">
-                <span>Status</span>
-                <select
-                  value={ticketStatus}
-                  onChange={(event) => {
-                    const status = event.target.value
-                    if (isTicketStatus(status)) setTicketStatus(status)
-                  }}
-                >
-                  {columns.map((column) => (
-                    <option key={column.id} value={column.id}>
-                      {column.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="form-field">
-                <span>Label</span>
-                <input
-                  maxLength={24}
-                  value={ticketLabel}
-                  onChange={(event) => setTicketLabel(event.target.value)}
-                />
-              </label>
+              <div className="form-row">
+                <label className="form-field">
+                  <span>Status</span>
+                  <select
+                    value={ticketStatus}
+                    onChange={(event) => {
+                      const status = event.target.value
+                      if (isTicketStatus(status)) setTicketStatus(status)
+                    }}
+                  >
+                    {columns.map((column) => (
+                      <option key={column.id} value={column.id}>
+                        {column.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="form-field">
+                  <span>Label</span>
+                  <input
+                    maxLength={24}
+                    value={ticketLabel}
+                    onChange={(event) => setTicketLabel(event.target.value)}
+                  />
+                </label>
+              </div>
               <div className="modal-actions">
                 <button type="button" className="secondary-button" onClick={closeTicketDialog}>
                   Abbrechen

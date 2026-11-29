@@ -21,36 +21,38 @@ Diese Datei legt fest, wie Claude in diesem Projekt arbeitet. Die Regeln hier si
 Claude hält sich an diesen Stack und führt keine zusätzlichen Frameworks oder Libraries ein, ohne das vorher im Plan zu nennen und freigeben zu lassen.
 
 ### Frontend
-| Technologie | Verwendung |
-|---|---|
-| **React** | UI-Komponenten (Function Components + Hooks, keine Class Components) |
-| **TypeScript** | Strikte Typisierung (`strict: true`), kein `any` ohne Begründung |
+
+| Technologie      | Verwendung                                                           |
+| ---------------- | -------------------------------------------------------------------- |
+| **React**        | UI-Komponenten (Function Components + Hooks, keine Class Components) |
+| **TypeScript**   | Strikte Typisierung (`strict: true`), kein `any` ohne Begründung     |
 | **Tailwind CSS** | Styling über Utility-Klassen, keine separaten CSS-Dateien ohne Grund |
-| **Electron** | Desktop-Shell (Main-Prozess, Preload, Renderer) |
+| **Electron**     | Desktop-Shell (Main-Prozess, Preload, Renderer)                      |
 
 ### Backend
-| Technologie | Verwendung |
-|---|---|
-| **Bun** | Runtime, Paketmanager, Test-Runner, Scripts |
-| **Hono** | HTTP-Framework / Routing |
-| **Zod** | Validierung von Requests, Responses, Env-Variablen |
-| **OpenAPI** | API-Spezifikation (aus Zod-Schemas generiert) |
-| **Swagger** | API-Dokumentation / UI für die OpenAPI-Spec |
+
+| Technologie | Verwendung                                         |
+| ----------- | -------------------------------------------------- |
+| **Bun**     | Runtime, Paketmanager, Test-Runner, Scripts        |
+| **Hono**    | HTTP-Framework / Routing                           |
+| **Zod**     | Validierung von Requests, Responses, Env-Variablen |
+| **OpenAPI** | API-Spezifikation (aus Zod-Schemas generiert)      |
+| **Swagger** | API-Dokumentation / UI für die OpenAPI-Spec        |
 
 ### Stack-Konventionen
+
 - **Bun statt npm – ohne Ausnahme.** `npm`, `npx`, `yarn` und `pnpm` werden nie verwendet, weder in Befehlen noch in Scripts, Doku oder Anleitungen. Es gilt:
 
-  | Statt | Verwende |
-  |---|---|
-  | `npm install` | `bun install` |
-  | `npm install <paket>` | `bun add <paket>` |
+  | Statt                    | Verwende             |
+  | ------------------------ | -------------------- |
+  | `npm install`            | `bun install`        |
+  | `npm install <paket>`    | `bun add <paket>`    |
   | `npm install -D <paket>` | `bun add -d <paket>` |
-  | `npm uninstall <paket>` | `bun remove <paket>` |
-  | `npm run <script>` | `bun run <script>` |
-  | `npm test` | `bun test` |
-  | `npx <tool>` | `bunx <tool>` |
-  | `node <datei>` | `bun <datei>` |
-
+  | `npm uninstall <paket>`  | `bun remove <paket>` |
+  | `npm run <script>`       | `bun run <script>`   |
+  | `npm test`               | `bun test`           |
+  | `npx <tool>`             | `bunx <tool>`        |
+  | `node <datei>`           | `bun <datei>`        |
   - Lockfile ist die Bun-Lockfile (`bun.lock` bzw. `bun.lockb`). Claude legt keine `package-lock.json`, `yarn.lock` oder `pnpm-lock.yaml` an. Findet er eine, weist er darauf hin, statt sie zu benutzen.
   - Schlägt eine Anleitung oder Library-Doku `npm`/`npx` vor, übersetzt Claude den Befehl in das Bun-Äquivalent.
   - Ausnahme nur, wenn ein Tool nachweislich nicht mit Bun funktioniert. Dann erklärt Claude das im Plan und fragt vorher.
@@ -72,11 +74,13 @@ Jede Aufgabe – Feature, Änderung, Refactoring oder Bugfix – läuft in diese
 ```
 
 ### Phase 1 – Verstehen
+
 - Claude liest die relevanten Dateien und die Dokumentation in `/docs` (vor allem `docs/PROJECT_STRUCTURE.md`).
 - **Lesen ist ohne Freigabe erlaubt.** Schreiben, Löschen, Umbenennen, Installieren oder Ausführen von verändernden Befehlen nicht.
 - Wenn die Aufgabe unklar ist, stellt Claude Rückfragen, **bevor** er einen Plan schreibt.
 
 ### Phase 2 – Plan vorlegen
+
 Claude listet auf, was er Schritt für Schritt tun wird. Der Plan folgt immer diesem Format:
 
 ```markdown
@@ -92,7 +96,7 @@ Claude listet auf, was er Schritt für Schritt tun wird. Der Plan folgt immer di
 1. <Schritt 1 – was genau gemacht wird und warum>
 2. <Schritt 2 – ...>
 3. ...
-N. Dokumentation in `/docs` aktualisieren
+   N. Dokumentation in `/docs` aktualisieren
 
 **Neue Abhängigkeiten:** <keine / Paketname + Begründung>
 **Risiken / Seiteneffekte:** <z. B. Breaking Change an API, Migration nötig>
@@ -102,6 +106,7 @@ Ist der Plan so in Ordnung? Darf ich mit Schritt 1 beginnen?
 ```
 
 ### Phase 3 – Freigabe abwarten
+
 - Claude **stoppt** nach dem Plan und wartet auf eine Antwort.
 - Als Freigabe gilt nur eine **eindeutige Zustimmung**, z. B. „go“, „ja“, „passt, mach“, „freigegeben“.
 - Die Zustimmung zum Plan gibt **nur Schritt 1** frei – nicht den ganzen Plan. Jeder weitere Schritt braucht eine eigene Freigabe (siehe Phase 4).
@@ -109,6 +114,7 @@ Ist der Plan so in Ordnung? Darf ich mit Schritt 1 beginnen?
 - **Planänderungen während der Umsetzung:** Stellt Claude fest, dass vom Plan abgewichen werden muss (zusätzliche Datei, anderer Ansatz, neues Paket), hält er an, erklärt die Abweichung und holt eine **neue Freigabe** ein.
 
 ### Phase 4 – Schritt für Schritt umsetzen, jeder Schritt mit Absprache
+
 **Grundregel: Ein Schritt – eine Freigabe.** Claude führt immer genau **einen** Schritt aus und hält danach an.
 
 Ablauf pro Schritt:
@@ -190,16 +196,19 @@ Regeln dazu:
 - Wenn der Entwickler nach einem Schritt Einwände hat, wird erst darauf eingegangen, bevor es weitergeht.
 
 ### Phase 5 – Dokumentieren
+
 Die Dokumentation ist **immer der letzte Schritt** jeder Aufgabe (siehe Abschnitt 4). Sie ist ein eigener Schritt im Plan und braucht wie jeder andere Schritt eine eigene Freigabe.
 
 ### Phase 6 – Abschluss und Commit-Message
-Wenn alle Schritte erfolgreich abgeschlossen sind, liefert Claude eine Zusammenfassung und eine Commit-Message (siehe Abschnitt 7).
+
+Wenn alle Schritte erfolgreich abgeschlossen sind, liefert Claude eine Zusammenfassung und eine Commit-Message (siehe Abschnitt 8).
 
 ---
 
 ## 4. Dokumentation in `/docs`
 
 ### 4.1 Grundregel
+
 - Existiert noch kein Ordner `/docs` im Projekt-Root, legt Claude ihn an. Wie jede andere Änderung wird das vorher im Plan genannt und freigegeben.
 - Die Dokumentation wird **am Ende jeder Aufgabe** aktualisiert, damit Claude in künftigen Sitzungen den Projektkontext hat.
 - Zu Beginn jeder Sitzung liest Claude zuerst `/docs`, **bevor** er das Projekt erneut durchsucht.
@@ -218,6 +227,7 @@ docs/
 ```
 
 ### 4.3 Projektstruktur einmalig erfassen (`PROJECT_STRUCTURE.md`)
+
 - Claude analysiert die **gesamte Projektstruktur genau einmal** gründlich – beim ersten Arbeiten im Projekt bzw. wenn `docs/PROJECT_STRUCTURE.md` noch nicht existiert.
 - Das Ergebnis speichert er in `docs/PROJECT_STRUCTURE.md`.
 - **Danach wird das Projekt nicht erneut komplett gescannt.** Claude nutzt diese Datei als Kontext und liest nur gezielt die Dateien, die er für die jeweilige Aufgabe braucht.
@@ -231,23 +241,28 @@ Inhalt von `PROJECT_STRUCTURE.md`:
 _Zuletzt aktualisiert: <YYYY-MM-DD> – <Anlass>_
 
 ## Überblick
+
 <2–4 Sätze: Was ist das Projekt, wie hängen Frontend, Electron und Backend zusammen?>
 
 ## Verzeichnisbaum
+
 <Baum der relevanten Ordner/Dateien, ohne node_modules, dist, build, .git>
 
 ## Frontend (React / TypeScript / Tailwind)
+
 - Einstiegspunkt:
 - Routing:
 - State-Management:
 - Wichtige Komponenten / Ordner:
 
 ## Electron
+
 - Main-Prozess:
 - Preload / contextBridge-API:
 - IPC-Kanäle: <Name – Richtung – Zweck>
 
 ## Backend (Bun / Hono / Zod / OpenAPI / Swagger)
+
 - Einstiegspunkt / Server-Start:
 - Routen-Struktur:
 - Zod-Schemas (Ort):
@@ -255,29 +270,35 @@ _Zuletzt aktualisiert: <YYYY-MM-DD> – <Anlass>_
 - Datenbank / Persistenz:
 
 ## Scripts (package.json)
+
 | Script | Zweck |
-|---|---|
+| ------ | ----- |
 
 ## Konfiguration & Umgebungsvariablen
+
 <Name – Zweck – wo validiert (ohne Werte!)>
 
 ## Wichtige Konventionen im Projekt
+
 <Namensgebung, Ordnerlogik, Patterns, die Claude einhalten muss>
 ```
 
 ### 4.4 `CHANGELOG.md`
+
 Nach jeder abgeschlossenen Aufgabe ergänzt Claude oben einen Eintrag:
 
 ```markdown
 ## <YYYY-MM-DD> – <Titel der Aufgabe>
+
 **Typ:** feat / fix / refactor / docs / chore
 **Zusammenfassung:** <1–3 Sätze>
 **Geänderte Dateien:**
 - `pfad/datei.ts` – <was>
-**Hinweise:** <Breaking Changes, Migrationen, offene Punkte>
+  **Hinweise:** <Breaking Changes, Migrationen, offene Punkte>
 ```
 
 ### 4.5 Weitere Doku
+
 - **`API.md`**: Bei neuen oder geänderten Endpunkten wird ein kurzer Eintrag ergänzt (Methode, Pfad, Zweck, Schema-Name). Die Detaildoku bleibt Swagger.
 - **`decisions/`**: Bei grundlegenden Entscheidungen (neue Library, Architekturwechsel, neues Pattern) legt Claude eine kurze ADR an: Kontext → Entscheidung → Alternativen → Konsequenzen.
 - Doku wird **knapp und aktuell** gehalten. Veraltete Infos werden korrigiert, nicht nur ergänzt.
@@ -319,11 +340,24 @@ Stattdessen:
 
 Allgemein gilt: Texte sollen sachlich und so klingen, wie ein erfahrener Entwickler sie schreiben würde. Keine übertriebenen Formulierungen („Perfekt!“, „Großartig!“, „Fantastisch!“), keine Werbesprache.
 
+## 7. Design und UI
+
+- Jede Design-Aufgabe läuft über den Skill `unslop` (Plugin `unslop@heydamir`). Dazu zählen Redesigns, Feinschliff, neue Screens und Komponenten mit sichtbarer Oberfläche sowie Änderungen an Farben, Abständen, Typografie, Icons, UI-Texten oder Animationen.
+- Den Ablauf gibt der Skill vor: Audit, Richtung, neun Durchgänge. Bei Konflikten gelten trotzdem die Regeln dieser Datei:
+  - Audit und Richtung werden als Plan vorgelegt und brauchen eine Freigabe.
+  - Jeder Durchgang ist ein eigener Schritt mit eigener Freigabe (Abschnitt 3).
+  - Hilfsskripte laufen mit `bun` statt `node`.
+  - Keine Emojis und keine dekorativen Symbole (Abschnitt 6).
+- Ein bestehendes, bereits überarbeitetes Design wird im Polish-Modus behandelt: Palette, Tokens und Layout bleiben, nur gefundene Mängel werden behoben.
+- Neue Werte kommen als Design-Tokens nach `:root` in `main.css`, nicht als feste Werte.
+- Icons kommen aus `lucide-react` (siehe `docs/decisions/0001-icons-lucide-react.md`).
+
 ---
 
-## 7. Git-Regeln
+## 8. Git-Regeln
 
 ### Verboten (ohne Ausnahme)
+
 - `git commit`
 - `git push`
 - `git merge`, `git rebase`, `git reset --hard`, `git checkout -- .`, `git stash`
@@ -332,9 +366,11 @@ Allgemein gilt: Texte sollen sachlich und so klingen, wie ein erfahrener Entwick
 - Git-Konfiguration oder Hooks verändern
 
 ### Erlaubt (nur lesend)
+
 - `git status`, `git diff`, `git log`, `git show`, `git branch` (Anzeige)
 
 ### Commit-Message am Ende
+
 Nach jeder **erfolgreich abgeschlossenen** Bearbeitung, Änderung oder jedem Fix, wenn **alle** geplanten Schritte inklusive Dokumentation erledigt sind, liefert Claude eine fertige Commit-Message, die der Entwickler selbst verwenden kann.
 
 Format: **Conventional Commits**
@@ -373,7 +409,7 @@ git commit -m "<betreff>" -m "<body>"
 
 ---
 
-## 8. Abschluss-Format
+## 9. Abschluss-Format
 
 Am Ende jeder Aufgabe antwortet Claude in diesem Format:
 
@@ -385,7 +421,7 @@ Am Ende jeder Aufgabe antwortet Claude in diesem Format:
 **Alle Schritte:**
 1. <Schritt 1> – erledigt
 2. <Schritt 2> – erledigt
-...
+   ...
 
 **Geprüft:** Typecheck: bestanden / Lint: bestanden / Tests: bestanden (oder: nicht vorhanden / nicht ausgeführt + Grund)
 
@@ -396,14 +432,14 @@ Am Ende jeder Aufgabe antwortet Claude in diesem Format:
 **Offene Punkte / Empfehlungen:** <falls vorhanden>
 
 **Commit-Message:**
-<Codeblock wie in Abschnitt 7>
+<Codeblock wie in Abschnitt 8>
 
 Hinweis: Ich habe nichts committet oder gepusht. Das übernimmst du.
 ```
 
 ---
 
-## 9. Kurzfassung (Checkliste für Claude)
+## 10. Kurzfassung (Checkliste für Claude)
 
 Vor jeder Änderung:
 - [ ] `/docs` gelesen (vor allem `PROJECT_STRUCTURE.md`)?
@@ -428,11 +464,13 @@ Zum Abschluss:
 # TypeScript Backend & Unslop Guidelines
 
 ## Antwort- & Kommunikationsregeln (Unslop Mode)
+
 - **Kein Fülltext & keine Floskeln:** Dringe direkt zum Kern vor. Verzichte komplett auf Einleitungen oder Abschlüsse wie „Hier ist der Code“, „Ich hoffe, das hilft“ oder „Lass mich wissen, falls du noch Fragen hast“.
 - **Keine offensichtlichen Code-Kommentare:** Schreibe niemals selbsterklärende Kommentare (z. B. `// Importiere Abhängigkeiten`, `// Handler definieren`, `// Antwort zurückgeben`). Kommentiere ausschließlich komplexe Logik, Algorithmen oder unoffensichtliche Spezialfälle.
 - **Keine unnötigen Zusammenfassungen:** Fasse deine Änderungen am Ende nicht noch einmal zusammen, es sei denn, es wurde ausdrücklich gefordert. Falls Erklärungen notwendig sind, nutze Stichpunkte.
 
 ## Code-Qualität & Technische Standards
+
 - **Strikte Typsicherheit:** Vermeide `any` oder lose Type-Casts (`as X`). Nutze explizite Typen, Type Guards und Schema-Validierungen.
 - **Fail Fast & Explizite Fehler:** Handle Fehlerfälle frühzeitig ab (Guard Clauses), um tief verschachtelte Logik zu vermeiden. Gib saubere Fehler-Statuscodes und -Meldungen zurück.
 - **Saubere Architektur:** Halte Handler, Controller und Datenbankschicht getrennt und modular.

@@ -2,6 +2,17 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { Markdown } from '@tiptap/markdown'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
+import {
+  Bold,
+  Code,
+  Heading1,
+  Heading2,
+  Italic,
+  List,
+  ListOrdered,
+  TextQuote,
+  X
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiErrorMessage } from '../api/client'
 import type { paths } from '../api/generated/schema'
@@ -10,7 +21,6 @@ export type Page = paths['/pages']['get']['responses']['200']['content']['applic
 
 interface PageEditorProps {
   page: Page
-  projectName: string
   onSave: (pageId: string, title: string, content: string) => Promise<void>
   onDelete: (pageId: string) => Promise<void>
   onCreateChild: (page: Page) => Promise<void>
@@ -18,17 +28,12 @@ interface PageEditorProps {
 
 type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'error'
 
-function PageEditor({
-  page,
-  projectName,
-  onSave,
-  onDelete,
-  onCreateChild
-}: PageEditorProps): React.JSX.Element {
+function PageEditor({ page, onSave, onDelete, onCreateChild }: PageEditorProps): React.JSX.Element {
   const [title, setTitle] = useState(page.title)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved')
   const [saveError, setSaveError] = useState('')
   const [revision, setRevision] = useState(0)
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const titleRef = useRef(title)
   const contentRef = useRef(page.content ?? '')
   const dirtyRef = useRef(false)
@@ -38,11 +43,7 @@ function PageEditor({
 
   const editor = useEditor(
     {
-      extensions: [
-        StarterKit,
-        Markdown,
-        Placeholder.configure({ placeholder: 'Beginne deine Dokumentation zu schreiben…' })
-      ],
+      extensions: [StarterKit, Markdown, Placeholder.configure({ placeholder: 'Text eingeben' })],
       content: page.content ?? '',
       contentType: 'markdown',
       immediatelyRender: false,
@@ -108,8 +109,8 @@ function PageEditor({
   }
 
   const statusLabel = {
-    saved: 'Alle Änderungen gespeichert',
-    unsaved: 'Ungespeicherte Änderungen',
+    saved: 'Gespeichert',
+    unsaved: 'Nicht gespeichert',
     saving: 'Speichert…',
     error: 'Speichern fehlgeschlagen'
   }[saveStatus]
@@ -126,11 +127,6 @@ function PageEditor({
       }}
     >
       <header className="page-editor-header">
-        <div className="page-editor-breadcrumb">
-          <span>{projectName}</span>
-          <span aria-hidden="true">/</span>
-          <span>Dokumentation</span>
-        </div>
         <div className="page-editor-actions">
           <span className={`page-save-status ${saveStatus}`} role="status">
             {statusLabel}
@@ -141,22 +137,18 @@ function PageEditor({
             onClick={() => void save()}
             type="button"
           >
-            Jetzt speichern
+            Speichern
           </button>
           <button
             className="secondary-button"
             onClick={() => void onCreateChild(page)}
             type="button"
           >
-            Unterseite
+            Neue Unterseite
           </button>
           <button
             className="page-delete-button"
-            onClick={() => {
-              if (window.confirm(`„${page.title}“ wirklich löschen?`)) {
-                void onDelete(page.id)
-              }
-            }}
+            onClick={() => setIsDeleteOpen(true)}
             type="button"
           >
             Löschen
@@ -173,89 +165,96 @@ function PageEditor({
           placeholder="Seitentitel"
           value={title}
         />
-        <div className="markdown-hint">Markdown wird beim Speichern beibehalten.</div>
         <div className="tiptap-toolbar" role="toolbar" aria-label="Textformatierung">
           <button
             aria-label="Überschrift 1"
+            title="Überschrift 1"
             aria-pressed={editor?.isActive('heading', { level: 1 }) ?? false}
             className={editor?.isActive('heading', { level: 1 }) ? 'active' : ''}
             disabled={!editor}
             onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
             type="button"
           >
-            H1
+            <Heading1 aria-hidden="true" size={16} />
           </button>
           <button
             aria-label="Überschrift 2"
+            title="Überschrift 2"
             aria-pressed={editor?.isActive('heading', { level: 2 }) ?? false}
             className={editor?.isActive('heading', { level: 2 }) ? 'active' : ''}
             disabled={!editor}
             onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
             type="button"
           >
-            H2
+            <Heading2 aria-hidden="true" size={16} />
           </button>
           <span className="toolbar-divider" />
           <button
             aria-label="Fett"
+            title="Fett"
             aria-pressed={editor?.isActive('bold') ?? false}
             className={editor?.isActive('bold') ? 'active' : ''}
             disabled={!editor}
             onClick={() => editor?.chain().focus().toggleBold().run()}
             type="button"
           >
-            <strong>B</strong>
+            <Bold aria-hidden="true" size={16} />
           </button>
           <button
             aria-label="Kursiv"
+            title="Kursiv"
             aria-pressed={editor?.isActive('italic') ?? false}
             className={editor?.isActive('italic') ? 'active' : ''}
             disabled={!editor}
             onClick={() => editor?.chain().focus().toggleItalic().run()}
             type="button"
           >
-            <em>I</em>
+            <Italic aria-hidden="true" size={16} />
           </button>
           <span className="toolbar-divider" />
           <button
             aria-label="Aufzählung"
+            title="Aufzählung"
             aria-pressed={editor?.isActive('bulletList') ?? false}
             className={editor?.isActive('bulletList') ? 'active' : ''}
             disabled={!editor}
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
             type="button"
           >
-            • Liste
+            <List aria-hidden="true" size={16} />
           </button>
           <button
             aria-label="Nummerierte Liste"
+            title="Nummerierte Liste"
             aria-pressed={editor?.isActive('orderedList') ?? false}
             className={editor?.isActive('orderedList') ? 'active' : ''}
             disabled={!editor}
             onClick={() => editor?.chain().focus().toggleOrderedList().run()}
             type="button"
           >
-            1. Liste
+            <ListOrdered aria-hidden="true" size={16} />
           </button>
           <button
             aria-label="Zitat"
+            title="Zitat"
             aria-pressed={editor?.isActive('blockquote') ?? false}
             className={editor?.isActive('blockquote') ? 'active' : ''}
             disabled={!editor}
             onClick={() => editor?.chain().focus().toggleBlockquote().run()}
             type="button"
           >
-            Zitat
+            <TextQuote aria-hidden="true" size={16} />
           </button>
           <button
             aria-label="Codeblock"
+            title="Codeblock"
             aria-pressed={editor?.isActive('codeBlock') ?? false}
             className={editor?.isActive('codeBlock') ? 'active' : ''}
             disabled={!editor}
             onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
             type="button"
           >
-            {'</>'}
+            <Code aria-hidden="true" size={16} />
           </button>
         </div>
         {saveError && (
@@ -265,6 +264,60 @@ function PageEditor({
         )}
         <EditorContent editor={editor} className="tiptap-editor" />
       </section>
+
+      {isDeleteOpen && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: Klick auf den Hintergrund ergänzt den Schließen-Button für die Maus.
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setIsDeleteOpen(false)
+          }}
+        >
+          <section
+            className="ticket-modal project-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="page-delete-title"
+          >
+            <div className="modal-heading">
+              <div>
+                <h2 id="page-delete-title">Seite löschen</h2>
+              </div>
+              <button
+                className="icon-button modal-close"
+                onClick={() => setIsDeleteOpen(false)}
+                aria-label="Dialog schließen"
+                type="button"
+              >
+                <X aria-hidden="true" size={16} />
+              </button>
+            </div>
+            <p className="project-delete-message">
+              „{page.title}“ wird dauerhaft gelöscht. Seiten mit Unterseiten können erst gelöscht
+              werden, wenn die Unterseiten entfernt sind.
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setIsDeleteOpen(false)}
+              >
+                Abbrechen
+              </button>
+              <button
+                type="button"
+                className="primary-button danger-button"
+                onClick={() => {
+                  setIsDeleteOpen(false)
+                  void onDelete(page.id)
+                }}
+              >
+                Seite löschen
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </section>
   )
 }

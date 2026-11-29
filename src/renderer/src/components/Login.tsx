@@ -5,7 +5,6 @@ import {
   FileText,
   LoaderCircle,
   Lock,
-  Sparkles,
   SquareKanban,
   User
 } from 'lucide-react'
@@ -20,8 +19,7 @@ interface LoginProps {
 
 const features = [
   { icon: SquareKanban, text: 'Kanban-Board für alle Projekte' },
-  { icon: FileText, text: 'Dokumentation direkt am Projekt' },
-  { icon: Sparkles, text: 'KI-Assistent für Tickets' }
+  { icon: FileText, text: 'Dokumentation direkt am Projekt' }
 ]
 
 function Login({ onAuthenticated }: LoginProps): React.JSX.Element {
@@ -59,8 +57,7 @@ function Login({ onAuthenticated }: LoginProps): React.JSX.Element {
             <span>SowaBoard</span>
           </a>
           <div className="login-intro">
-            <span className="login-eyebrow">DEIN GEMEINSAMER ARBEITSPLATZ</span>
-            <h2>Ordnung für deine Arbeit.</h2>
+            <h2>Tickets und Doku für jedes Projekt an einem Ort</h2>
             <ul className="login-features">
               {features.map(({ icon: Icon, text }) => (
                 <li key={text}>
@@ -72,21 +69,12 @@ function Login({ onAuthenticated }: LoginProps): React.JSX.Element {
               ))}
             </ul>
           </div>
-          <div className="login-aside-footer">
-            <span className="login-status-mark" />
-            <span>Sichere Anmeldung mit deinem Konto.</span>
-          </div>
         </aside>
 
         <section className="login-card" aria-labelledby="login-title">
-          <span className="login-eyebrow">
-            {isRegistering ? 'NEUES KONTO' : 'WILLKOMMEN ZURÜCK'}
-          </span>
           <h1 id="login-title">{isRegistering ? 'Konto erstellen' : 'Anmelden'}</h1>
           <p className="login-description">
-            {isRegistering
-              ? 'Erstelle ein Konto, um SowaBoard zu nutzen.'
-              : 'Melde dich mit deinem Backend-Konto an.'}
+            {isRegistering ? 'Neues SowaBoard-Konto anlegen' : 'Mit deinem SowaBoard-Konto'}
           </p>
 
           <form className="login-form" onSubmit={submit}>
@@ -99,7 +87,6 @@ function Login({ onAuthenticated }: LoginProps): React.JSX.Element {
                   id="login-username"
                   maxLength={50}
                   minLength={3}
-                  placeholder="Dein Benutzername"
                   required
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
@@ -115,7 +102,7 @@ function Login({ onAuthenticated }: LoginProps): React.JSX.Element {
                   id="login-password"
                   maxLength={128}
                   minLength={isRegistering ? 8 : undefined}
-                  placeholder={isRegistering ? 'Mindestens 8 Zeichen' : 'Dein Passwort'}
+                  placeholder={isRegistering ? 'Mindestens 8 Zeichen' : undefined}
                   required
                   type={isPasswordVisible ? 'text' : 'password'}
                   value={password}
