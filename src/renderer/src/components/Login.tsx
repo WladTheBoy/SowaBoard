@@ -5,6 +5,7 @@ import {
   FileText,
   LoaderCircle,
   Lock,
+  Mail,
   SquareKanban,
   User
 } from 'lucide-react'
@@ -25,6 +26,7 @@ const features = [
 function Login({ onAuthenticated }: LoginProps): React.JSX.Element {
   const [isRegistering, setIsRegistering] = useState(false)
   const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const [error, setError] = useState('')
@@ -37,7 +39,7 @@ function Login({ onAuthenticated }: LoginProps): React.JSX.Element {
 
     try {
       const session = isRegistering
-        ? await window.electron.auth.register(username, password)
+        ? await window.electron.auth.register(username, email, password)
         : await window.electron.auth.login(username, password)
       setAccessToken(session.accessToken, session.expiresIn)
       onAuthenticated(session.user)
@@ -93,6 +95,23 @@ function Login({ onAuthenticated }: LoginProps): React.JSX.Element {
                 />
               </div>
             </div>
+            {isRegistering && (
+              <div className="login-field">
+                <label htmlFor="login-email">E-Mail</label>
+                <div className="login-input">
+                  <Mail aria-hidden="true" className="login-input-icon" size={16} />
+                  <input
+                    autoComplete="email"
+                    id="login-email"
+                    maxLength={254}
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </div>
+              </div>
+            )}
             <div className="login-field">
               <label htmlFor="login-password">Passwort</label>
               <div className="login-input has-toggle">

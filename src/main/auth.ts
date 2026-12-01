@@ -5,7 +5,8 @@ import { apiBaseUrl } from './api'
 async function authenticate(
   endpoint: 'login' | 'register',
   username: unknown,
-  password: unknown
+  password: unknown,
+  email?: string
 ): Promise<AuthSession> {
   if (
     typeof username !== 'string' ||
@@ -21,7 +22,7 @@ async function authenticate(
   const response = await fetch(new URL(`/auth/${endpoint}`, apiBaseUrl), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: username.trim(), password })
+    body: JSON.stringify({ username: username.trim(), email, password })
   })
 
   let body: unknown
@@ -45,7 +46,8 @@ async function authenticate(
     typeof body.expiresIn !== 'number' ||
     !isRecord(body.user) ||
     typeof body.user.id !== 'string' ||
-    typeof body.user.username !== 'string'
+    typeof body.user.username !== 'string' ||
+    (typeof body.user.email !== 'string' && body.user.email !== null)
   ) {
     throw new Error('Das Backend hat eine ungültige Anmeldeantwort zurückgegeben.')
   }
@@ -62,6 +64,7 @@ async function authenticate(
     user: {
       id: body.user.id,
       username: body.user.username,
+      email: body.user.email,
       role
     }
   }
@@ -71,9 +74,19 @@ export function login(username: unknown, password: unknown): Promise<AuthSession
   return authenticate('login', username, password)
 }
 
-export function register(username: unknown, password: unknown): Promise<AuthSession> {
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export function register(
+  username: unknown,
+  email: unknown,
+  password: unknown
+): Promise<AuthSession> {
+  const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
+  if (normalizedEmail.length > 254 || !emailPattern.test(normalizedEmail)) {
+    throw new Error('Die E-Mail-Adresse ist ungültig.')
+  }
   if (typeof password === 'string' && password.length < 8) {
     throw new Error('Das Passwort muss mindestens 8 Zeichen lang sein.')
   }
-  return authenticate('register', username, password)
+  return authenticate('register', username, password, normalizedEmail)
 }

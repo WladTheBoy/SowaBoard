@@ -7,6 +7,7 @@ export function isUserRole(value: unknown): value is UserRole {
 export interface AuthenticatedUser {
   id: string
   username: string
+  email: string | null
   role: UserRole
 }
 

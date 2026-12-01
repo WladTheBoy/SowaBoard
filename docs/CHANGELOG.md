@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-01 – E-Mail bei der Registrierung
+
+**Typ:** feat
+
+**Zusammenfassung:** Laut neuer Spec verlangt `POST /auth/register` eine E-Mail, und die Auth-Antworten enthalten `user.email` (`string | null`). Das Registrierformular hat jetzt ein E-Mail-Feld. Der Login läuft weiter über Benutzername und Passwort. Außerdem ist der Typecheck wieder grün, der wegen des fehlenden `email` in `AuthenticatedUser` fehlschlug.
+
+**Geänderte Dateien:**
+
+- `openapi/openapi.yaml`, `src/renderer/src/api/generated/schema.d.ts` – neue Spec mit `email` (vom Entwickler übernommen und generiert)
+- `src/shared/auth.ts` – `email: string | null` in `AuthenticatedUser`
+- `src/main/auth.ts` – `register(username, email, password)`: E-Mail prüfen und normalisieren, in den Body übernehmen; `user.email` in der Antwort prüfen und weitergeben
+- `src/main/index.ts` – IPC-Handler `auth:register` mit Argument `email`
+- `src/preload/index.ts`, `src/preload/index.d.ts` – `auth.register(username, email, password)`
+- `src/renderer/src/components/Login.tsx` – E-Mail-Feld (Icon `Mail`) nur im Modus "Konto erstellen"
+
+**Hinweise:** Die IPC-Signatur von `auth:register` hat sich geändert. Eine Anmeldung per E-Mail unterstützt der Login-Endpunkt noch nicht. Offen und nicht Teil dieser Änderung: `biome check .` meldet in `README.md` einen fehlenden Zeilenumbruch am Dateiende, und die Scripts `typecheck`/`build` in `package.json` rufen intern `npm run` auf.
+
 ## 2026-12-01 – Freunde und 1:1-Chats
 
 **Typ:** feat

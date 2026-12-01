@@ -6,7 +6,7 @@ interface SowaBoardAPI extends ElectronAPI {
   apiRequest: (request: ApiRequest) => Promise<ApiResponse>
   auth: {
     login: (username: string, password: string) => Promise<AuthSession>
-    register: (username: string, password: string) => Promise<AuthSession>
+    register: (username: string, email: string, password: string) => Promise<AuthSession>
   }
 }
 

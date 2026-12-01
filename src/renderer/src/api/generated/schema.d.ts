@@ -128,6 +128,11 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             username: string;
+                            /**
+                             * Format: email
+                             * @description Only visible for your own account or to admins, otherwise null. Also null for accounts created before email was required.
+                             */
+                            email: string | null;
                             /** @enum {string} */
                             role: "admin" | "user";
                             isDeleted: boolean;
@@ -163,6 +168,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         username: string;
+                        /**
+                         * Format: email
+                         * @description Stored lowercase
+                         */
+                        email: string;
                         password: string;
                         /**
                          * @default user
@@ -183,6 +193,11 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             username: string;
+                            /**
+                             * Format: email
+                             * @description Only visible for your own account or to admins, otherwise null. Also null for accounts created before email was required.
+                             */
+                            email: string | null;
                             /** @enum {string} */
                             role: "admin" | "user";
                             isDeleted: boolean;
@@ -215,7 +230,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Username already exists */
+                /** @description Username or email already exists */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -274,6 +289,11 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             username: string;
+                            /**
+                             * Format: email
+                             * @description Only visible for your own account or to admins, otherwise null. Also null for accounts created before email was required.
+                             */
+                            email: string | null;
                             /** @enum {string} */
                             role: "admin" | "user";
                             isDeleted: boolean;
@@ -423,6 +443,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         username?: string;
+                        /**
+                         * Format: email
+                         * @description Stored lowercase
+                         */
+                        email?: string;
                         password?: string;
                         /** @enum {string} */
                         role?: "admin" | "user";
@@ -440,6 +465,11 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             username: string;
+                            /**
+                             * Format: email
+                             * @description Only visible for your own account or to admins, otherwise null. Also null for accounts created before email was required.
+                             */
+                            email: string | null;
                             /** @enum {string} */
                             role: "admin" | "user";
                             isDeleted: boolean;
@@ -483,7 +513,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Username already exists, or an admin tried to change their own role */
+                /** @description Username or email already exists, or an admin tried to change their own role */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -530,6 +560,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         username: string;
+                        /**
+                         * Format: email
+                         * @description Stored lowercase
+                         */
+                        email: string;
                         password: string;
                     };
                 };
@@ -550,6 +585,11 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 username: string;
+                                /**
+                                 * Format: email
+                                 * @description Null for accounts created before email was required
+                                 */
+                                email: string | null;
                                 /** @enum {string} */
                                 role: "admin" | "user";
                             };
@@ -571,7 +611,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Username already exists */
+                /** @description Username or email already exists */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -642,6 +682,11 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 username: string;
+                                /**
+                                 * Format: email
+                                 * @description Null for accounts created before email was required
+                                 */
+                                email: string | null;
                                 /** @enum {string} */
                                 role: "admin" | "user";
                             };
@@ -720,6 +765,11 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             username: string;
+                            /**
+                             * Format: email
+                             * @description Null for accounts created before email was required
+                             */
+                            email: string | null;
                             /** @enum {string} */
                             role: "admin" | "user";
                         };

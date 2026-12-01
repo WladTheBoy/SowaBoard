@@ -1,6 +1,6 @@
 # Projektstruktur
 
-_Zuletzt aktualisiert: 2026-12-01 – Freunde und 1:1-Chats_
+_Zuletzt aktualisiert: 2026-12-01 – E-Mail bei der Registrierung_
 
 ## Überblick
 
@@ -44,7 +44,7 @@ SowaBoard/
 │           ├── hooks/
 │           │   └── useChat.ts    # Freunde, Anfragen, Chats, Nachrichten, Polling
 │           └── components/
-│               ├── Login.tsx     # Anmelden / Registrieren: Navy-Seite mit Produktaussage und Feature-Liste, Formular mit Passwort-Toggle
+│               ├── Login.tsx     # Anmelden / Registrieren: Navy-Seite mit Produktaussage und Feature-Liste, Formular mit Passwort-Toggle, E-Mail-Feld nur beim Registrieren
 │               ├── PageEditor.tsx# Tiptap-Editor für Dokumentationsseiten
 │               └── chat/
 │                   ├── ChatView.tsx      # Chat-Ansicht: Chatliste links, Verlauf / Freunde / Leerzustand rechts
@@ -73,7 +73,7 @@ SowaBoard/
   - **Lesestatus:** Ein Chat wird beim Öffnen und bei neuen Nachrichten des Partners als gelesen markiert.
   - **Badge:** Der Sidebar-Eintrag "Chats" zeigt `unreadTotal` plus offene eingehende Anfragen.
 - **API-Zugriff:** ausschließlich über `api` aus `api/client.ts` (`openapi-fetch`, typisiert über `paths` aus `generated/schema.d.ts`). Datentypen werden aus `paths[...]` abgeleitet, zum Beispiel `Ticket`, `Project`, `Page`. Hilfsfunktionen: `requireApiData`, `throwOnApiError`, `apiErrorMessage`.
-- **Auth im Renderer:** Access-Token und Ablaufzeit liegen nur im Speicher (`setAccessToken`/`clearAccessToken`). Der Bearer-Header wird per Middleware gesetzt. Bei 401 oder abgelaufenem Token ruft der Client `onUnauthorized` auf, und `App` meldet den Benutzer ab. Nach einem Neustart muss man sich neu anmelden. Der angemeldete Benutzer hat `id`, `username` und `role` (`user` / `admin`). Die Rolle wird im UI noch nicht verwendet.
+- **Auth im Renderer:** Access-Token und Ablaufzeit liegen nur im Speicher (`setAccessToken`/`clearAccessToken`). Der Bearer-Header wird per Middleware gesetzt. Bei 401 oder abgelaufenem Token ruft der Client `onUnauthorized` auf, und `App` meldet den Benutzer ab. Nach einem Neustart muss man sich neu anmelden. Der angemeldete Benutzer hat `id`, `username`, `email` (`string | null`, null bei Altkonten ohne E-Mail) und `role` (`user` / `admin`). Die Rolle wird im UI noch nicht verwendet.
 - **Wichtige Komponenten:**
   - `Board` (in `App.tsx`): Sidebar mit Projekten und Seitenbaum, Kanban mit drei Spalten (`todo`, `in-progress`, `done`, angezeigt als "Zu erledigen", "In Arbeit", "Erledigt"), Drag-and-drop, Dialoge für Tickets und Projekte. Der Kopf zeigt Projekttitel, die Zusammenfassung "X Tickets, Y in Arbeit", die Suche und "Ticket erstellen" in einer Zeile. Bei wenig Platz brechen Suche und Button in eine zweite Zeile um. Tickets werden über diesen Button oder "Ticket hinzufügen" unter jeder Spalte angelegt.
   - `PageEditor`: Tiptap (StarterKit, Markdown, Placeholder), speichert Markdown. Autosave 800 ms nach der letzten Änderung, außerdem beim Verlassen des Editors und manuell. Gespeichert wird über eine Promise-Warteschlange. Kopf mit Speicherstatus, "Speichern", "Neue Unterseite" und "Löschen". Löschen fragt über einen eigenen Dialog (Klassen aus dem Abschnitt "Dialoge"). Die Toolbar nutzt lucide-Icons mit `aria-label` und `title`. Props: `page`, `onSave`, `onDelete`, `onCreateChild`.
@@ -109,14 +109,14 @@ SowaBoard/
 - **Preload / contextBridge-API:** `src/preload/index.ts` stellt `window.electron` bereit (Typ `SowaBoardAPI` in `index.d.ts`):
   - `electronAPI` aus `@electron-toolkit/preload`
   - `apiRequest(request)`
-  - `auth.login(username, password)`, `auth.register(username, password)`
+  - `auth.login(username, password)`, `auth.register(username, email, password)`
 - **IPC-Kanäle** (alle Renderer zu Main per `invoke`/`handle`):
 
 | Kanal           | Zweck                                                                                                                                                              | Implementierung                     |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
 | `api:request`   | Backend-Request weiterleiten. Erlaubt sind nur der Origin von `VITE_API_BASE_URL`, GET/POST/PATCH/DELETE und die Header `accept`, `authorization`, `content-type`. | `main/api.ts` – `forwardApiRequest` |
 | `auth:login`    | Anmeldung über `POST /auth/login`                                                                                                                                  | `main/auth.ts` – `login`            |
-| `auth:register` | Registrierung über `POST /auth/register` (Passwort mindestens 8 Zeichen)                                                                                           | `main/auth.ts` – `register`         |
+| `auth:register` | Registrierung über `POST /auth/register` (E-Mail getrimmt, kleingeschrieben, max. 254 Zeichen, einfaches Formatmuster; Passwort mindestens 8 Zeichen)              | `main/auth.ts` – `register`         |
 
 - **Validierung im Main-Prozess:** handgeschrieben mit Typprüfungen und dem gemeinsamen `isRecord` aus `src/shared/guards.ts` (schließt Arrays aus), ohne Zod.
 

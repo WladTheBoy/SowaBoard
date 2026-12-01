@@ -39,8 +39,8 @@ app.whenReady().then(() => {
   ipcMain.handle('auth:login', (_event, username: unknown, password: unknown) =>
     login(username, password)
   )
-  ipcMain.handle('auth:register', (_event, username: unknown, password: unknown) =>
-    register(username, password)
+  ipcMain.handle('auth:register', (_event, username: unknown, email: unknown, password: unknown) =>
+    register(username, email, password)
   )
 
   electronApp.setAppUserModelId('com.electron')

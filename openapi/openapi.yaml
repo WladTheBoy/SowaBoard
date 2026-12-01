@@ -107,6 +107,11 @@ paths:
                   type: string
                   minLength: 3
                   maxLength: 50
+                email:
+                  type: string
+                  maxLength: 254
+                  format: email
+                  description: Stored lowercase
                 password:
                   type: string
                   minLength: 8
@@ -119,6 +124,7 @@ paths:
                   default: user
               required:
                 - username
+                - email
                 - password
       responses:
         "201":
@@ -133,6 +139,13 @@ paths:
                     format: uuid
                   username:
                     type: string
+                  email:
+                    type:
+                      - string
+                      - "null"
+                    format: email
+                    description: Only visible for your own account or to admins, otherwise null.
+                      Also null for accounts created before email was required.
                   role:
                     type: string
                     enum:
@@ -143,6 +156,7 @@ paths:
                 required:
                   - id
                   - username
+                  - email
                   - role
                   - isDeleted
         "400":
@@ -181,7 +195,7 @@ paths:
                 required:
                   - error
         "409":
-          description: Username already exists
+          description: Username or email already exists
           content:
             application/json:
               schema:
@@ -223,6 +237,14 @@ paths:
                       format: uuid
                     username:
                       type: string
+                    email:
+                      type:
+                        - string
+                        - "null"
+                      format: email
+                      description: Only visible for your own account or to admins, otherwise null.
+                        Also null for accounts created before email was
+                        required.
                     role:
                       type: string
                       enum:
@@ -233,6 +255,7 @@ paths:
                   required:
                     - id
                     - username
+                    - email
                     - role
                     - isDeleted
         "500":
@@ -273,6 +296,13 @@ paths:
                     format: uuid
                   username:
                     type: string
+                  email:
+                    type:
+                      - string
+                      - "null"
+                    format: email
+                    description: Only visible for your own account or to admins, otherwise null.
+                      Also null for accounts created before email was required.
                   role:
                     type: string
                     enum:
@@ -283,6 +313,7 @@ paths:
                 required:
                   - id
                   - username
+                  - email
                   - role
                   - isDeleted
         "400":
@@ -356,6 +387,11 @@ paths:
                   type: string
                   minLength: 3
                   maxLength: 50
+                email:
+                  type: string
+                  maxLength: 254
+                  format: email
+                  description: Stored lowercase
                 password:
                   type: string
                   minLength: 8
@@ -378,6 +414,13 @@ paths:
                     format: uuid
                   username:
                     type: string
+                  email:
+                    type:
+                      - string
+                      - "null"
+                    format: email
+                    description: Only visible for your own account or to admins, otherwise null.
+                      Also null for accounts created before email was required.
                   role:
                     type: string
                     enum:
@@ -388,6 +431,7 @@ paths:
                 required:
                   - id
                   - username
+                  - email
                   - role
                   - isDeleted
         "400":
@@ -437,7 +481,8 @@ paths:
                 required:
                   - error
         "409":
-          description: Username already exists, or an admin tried to change their own role
+          description: Username or email already exists, or an admin tried to change their
+            own role
           content:
             application/json:
               schema:
@@ -559,12 +604,18 @@ paths:
                   type: string
                   minLength: 3
                   maxLength: 50
+                email:
+                  type: string
+                  maxLength: 254
+                  format: email
+                  description: Stored lowercase
                 password:
                   type: string
                   minLength: 8
                   maxLength: 128
               required:
                 - username
+                - email
                 - password
       responses:
         "201":
@@ -590,6 +641,12 @@ paths:
                         format: uuid
                       username:
                         type: string
+                      email:
+                        type:
+                          - string
+                          - "null"
+                        format: email
+                        description: Null for accounts created before email was required
                       role:
                         type: string
                         enum:
@@ -598,6 +655,7 @@ paths:
                     required:
                       - id
                       - username
+                      - email
                       - role
                 required:
                   - accessToken
@@ -629,7 +687,7 @@ paths:
                   - error
                   - details
         "409":
-          description: Username already exists
+          description: Username or email already exists
           content:
             application/json:
               schema:
@@ -696,6 +754,12 @@ paths:
                         format: uuid
                       username:
                         type: string
+                      email:
+                        type:
+                          - string
+                          - "null"
+                        format: email
+                        description: Null for accounts created before email was required
                       role:
                         type: string
                         enum:
@@ -704,6 +768,7 @@ paths:
                     required:
                       - id
                       - username
+                      - email
                       - role
                 required:
                   - accessToken
@@ -776,6 +841,12 @@ paths:
                     format: uuid
                   username:
                     type: string
+                  email:
+                    type:
+                      - string
+                      - "null"
+                    format: email
+                    description: Null for accounts created before email was required
                   role:
                     type: string
                     enum:
@@ -784,6 +855,7 @@ paths:
                 required:
                   - id
                   - username
+                  - email
                   - role
         "401":
           description: Missing, expired, or invalid JWT

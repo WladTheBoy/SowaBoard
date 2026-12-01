@@ -10,8 +10,8 @@ const api = {
   auth: {
     login: (username: string, password: string): Promise<AuthSession> =>
       ipcRenderer.invoke('auth:login', username, password),
-    register: (username: string, password: string): Promise<AuthSession> =>
-      ipcRenderer.invoke('auth:register', username, password)
+    register: (username: string, email: string, password: string): Promise<AuthSession> =>
+      ipcRenderer.invoke('auth:register', username, email, password)
   }
 }
 
