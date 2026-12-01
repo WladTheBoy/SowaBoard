@@ -20,6 +20,10 @@ tags:
     description: Available ticket status values.
   - name: Ticket Priorities
     description: Available ticket priority values.
+  - name: Friends
+    description: Friend requests and friend list.
+  - name: Conversations
+    description: Direct conversations between friends.
 components:
   securitySchemes:
     BearerAuth:
@@ -88,6 +92,7 @@ paths:
   /users:
     post:
       summary: Create a user
+      description: Admin only. Public sign-up uses POST /auth/register.
       tags:
         - Users
       security:
@@ -106,6 +111,12 @@ paths:
                   type: string
                   minLength: 8
                   maxLength: 128
+                role:
+                  type: string
+                  enum:
+                    - admin
+                    - user
+                  default: user
               required:
                 - username
                 - password
@@ -122,12 +133,53 @@ paths:
                     format: uuid
                   username:
                     type: string
+                  role:
+                    type: string
+                    enum:
+                      - admin
+                      - user
                   isDeleted:
                     type: boolean
                 required:
                   - id
                   - username
+                  - role
                   - isDeleted
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "403":
+          description: Only admins can create users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
         "409":
           description: Username already exists
           content:
@@ -171,11 +223,17 @@ paths:
                       format: uuid
                     username:
                       type: string
+                    role:
+                      type: string
+                      enum:
+                        - admin
+                        - user
                     isDeleted:
                       type: boolean
                   required:
                     - id
                     - username
+                    - role
                     - isDeleted
         "500":
           description: Could not list users
@@ -215,12 +273,42 @@ paths:
                     format: uuid
                   username:
                     type: string
+                  role:
+                    type: string
+                    enum:
+                      - admin
+                      - user
                   isDeleted:
                     type: boolean
                 required:
                   - id
                   - username
+                  - role
                   - isDeleted
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "404":
           description: User not found
           content:
@@ -245,6 +333,8 @@ paths:
                   - error
     patch:
       summary: Update a user
+      description: Users can update their own account. Admins can update any account
+        and set roles, but not their own role.
       tags:
         - Users
       security:
@@ -270,6 +360,11 @@ paths:
                   type: string
                   minLength: 8
                   maxLength: 128
+                role:
+                  type: string
+                  enum:
+                    - admin
+                    - user
       responses:
         "200":
           description: User updated
@@ -283,12 +378,53 @@ paths:
                     format: uuid
                   username:
                     type: string
+                  role:
+                    type: string
+                    enum:
+                      - admin
+                      - user
                   isDeleted:
                     type: boolean
                 required:
                   - id
                   - username
+                  - role
                   - isDeleted
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "403":
+          description: Not allowed to update this account or to change roles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
         "404":
           description: User not found
           content:
@@ -301,7 +437,7 @@ paths:
                 required:
                   - error
         "409":
-          description: Username already exists
+          description: Username already exists, or an admin tried to change their own role
           content:
             application/json:
               schema:
@@ -324,6 +460,8 @@ paths:
                   - error
     delete:
       summary: Delete a user
+      description: Users can delete their own account. Admins can delete any account
+        except their own.
       tags:
         - Users
       security:
@@ -338,8 +476,54 @@ paths:
       responses:
         "204":
           description: User deleted
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "403":
+          description: Not allowed to delete this account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
         "404":
           description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "409":
+          description: Admins cannot delete their own account
           content:
             application/json:
               schema:
@@ -406,14 +590,44 @@ paths:
                         format: uuid
                       username:
                         type: string
+                      role:
+                        type: string
+                        enum:
+                          - admin
+                          - user
                     required:
                       - id
                       - username
+                      - role
                 required:
                   - accessToken
                   - tokenType
                   - expiresIn
                   - user
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "409":
           description: Username already exists
           content:
@@ -482,14 +696,44 @@ paths:
                         format: uuid
                       username:
                         type: string
+                      role:
+                        type: string
+                        enum:
+                          - admin
+                          - user
                     required:
                       - id
                       - username
+                      - role
                 required:
                   - accessToken
                   - tokenType
                   - expiresIn
                   - user
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "401":
           description: Invalid username or password
           content:
@@ -532,9 +776,15 @@ paths:
                     format: uuid
                   username:
                     type: string
+                  role:
+                    type: string
+                    enum:
+                      - admin
+                      - user
                 required:
                   - id
                   - username
+                  - role
         "401":
           description: Missing, expired, or invalid JWT
           content:
@@ -653,6 +903,30 @@ paths:
                   - updatedById
                   - createdAt
                   - updatedAt
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "404":
           description: Project or parent page not found
           content:
@@ -747,6 +1021,30 @@ paths:
                     - updatedById
                     - createdAt
                     - updatedAt
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "500":
           description: Could not list pages
           content:
@@ -829,6 +1127,30 @@ paths:
                   - updatedById
                   - createdAt
                   - updatedAt
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "404":
           description: Page not found
           content:
@@ -948,16 +1270,36 @@ paths:
                   - createdAt
                   - updatedAt
         "400":
-          description: Parent page would create a cycle
+          description: Invalid request, or parent page would create a cycle
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                required:
-                  - error
+                anyOf:
+                  - type: object
+                    properties:
+                      error:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            path:
+                              type: string
+                            message:
+                              type: string
+                          required:
+                            - path
+                            - message
+                    required:
+                      - error
+                      - details
+                  - type: object
+                    properties:
+                      error:
+                        type: string
+                    required:
+                      - error
         "404":
           description: Page or parent page not found
           content:
@@ -996,6 +1338,30 @@ paths:
       responses:
         "204":
           description: Page deleted
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "404":
           description: Page not found
           content:
@@ -1078,6 +1444,30 @@ paths:
                   - id
                   - name
                   - color
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "500":
           description: Could not create project
           content:
@@ -1168,6 +1558,30 @@ paths:
                   - id
                   - name
                   - color
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "404":
           description: Project not found
           content:
@@ -1242,6 +1656,30 @@ paths:
                   - id
                   - name
                   - color
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "404":
           description: Project not found
           content:
@@ -1280,6 +1718,30 @@ paths:
       responses:
         "204":
           description: Project deleted
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "404":
           description: Project not found
           content:
@@ -1466,6 +1928,30 @@ paths:
                   - assignee
                   - status
                   - label
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "404":
           description: Project not found
           content:
@@ -1607,6 +2093,30 @@ paths:
                   - assignee
                   - status
                   - label
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "404":
           description: Ticket not found
           content:
@@ -1718,6 +2228,30 @@ paths:
                   - assignee
                   - status
                   - label
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "404":
           description: Ticket or project not found
           content:
@@ -1756,6 +2290,30 @@ paths:
       responses:
         "204":
           description: Ticket deleted
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
         "404":
           description: Ticket not found
           content:
@@ -1769,6 +2327,1174 @@ paths:
                   - error
         "500":
           description: Could not delete ticket
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /friends/requests:
+    post:
+      summary: Send a friend request
+      description: Sends a friend request to the user with exactly this username. If
+        that user already sent you a pending request, it is accepted instead
+        (200). A previously declined request can be sent again.
+      tags:
+        - Friends
+      security:
+        - BearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                  description: Exact username of the other user
+              required:
+                - username
+      responses:
+        "200":
+          description: The other user's pending request was accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      username:
+                        type: string
+                    required:
+                      - id
+                      - username
+                    description: The other user of the request
+                  createdAt:
+                    type: string
+                    format: date-time
+                  status:
+                    type: string
+                    enum:
+                      - pending
+                      - accepted
+                    description: accepted when the other user had already sent a request to you
+                required:
+                  - id
+                  - user
+                  - createdAt
+                  - status
+        "201":
+          description: Friend request created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      username:
+                        type: string
+                    required:
+                      - id
+                      - username
+                    description: The other user of the request
+                  createdAt:
+                    type: string
+                    format: date-time
+                  status:
+                    type: string
+                    enum:
+                      - pending
+                      - accepted
+                    description: accepted when the other user had already sent a request to you
+                required:
+                  - id
+                  - user
+                  - createdAt
+                  - status
+        "400":
+          description: Invalid request, or a request to yourself
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: object
+                    properties:
+                      error:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            path:
+                              type: string
+                            message:
+                              type: string
+                          required:
+                            - path
+                            - message
+                    required:
+                      - error
+                      - details
+                  - type: object
+                    properties:
+                      error:
+                        type: string
+                    required:
+                      - error
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "409":
+          description: Already friends, or a request to this user is already pending
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not send friend request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+    get:
+      summary: List pending friend requests
+      description: Returns pending requests sent to you (incoming) and by you
+        (outgoing), newest first.
+      tags:
+        - Friends
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Pending friend requests returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  incoming:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        user:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            username:
+                              type: string
+                          required:
+                            - id
+                            - username
+                          description: The other user of the request
+                        createdAt:
+                          type: string
+                          format: date-time
+                      required:
+                        - id
+                        - user
+                        - createdAt
+                  outgoing:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        user:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            username:
+                              type: string
+                          required:
+                            - id
+                            - username
+                          description: The other user of the request
+                        createdAt:
+                          type: string
+                          format: date-time
+                      required:
+                        - id
+                        - user
+                        - createdAt
+                required:
+                  - incoming
+                  - outgoing
+        "500":
+          description: Could not list friend requests
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /friends/requests/{id}/accept:
+    post:
+      summary: Accept a friend request
+      description: Only the addressee of a pending request can accept it.
+      tags:
+        - Friends
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Friend request accepted, the new friend is returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  username:
+                    type: string
+                  since:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - username
+                  - since
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "403":
+          description: You sent this request and cannot accept it yourself
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Friend request not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "409":
+          description: Friend request is no longer pending
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not accept friend request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /friends/requests/{id}/decline:
+    post:
+      summary: Decline or withdraw a friend request
+      description: The addressee declines a pending request, or the requester
+        withdraws it. The request can be sent again later.
+      tags:
+        - Friends
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Friend request declined
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "404":
+          description: Friend request not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "409":
+          description: Friend request is no longer pending
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not decline friend request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /friends:
+    get:
+      summary: List friends
+      description: Returns all accepted friends, sorted by username.
+      tags:
+        - Friends
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Friends returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    username:
+                      type: string
+                    since:
+                      type: string
+                      format: date-time
+                  required:
+                    - id
+                    - username
+                    - since
+        "500":
+          description: Could not list friends
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /friends/{userId}:
+    delete:
+      summary: Remove a friend
+      description: Ends the friendship. Existing direct chats stay readable, but no
+        new messages can be sent.
+      tags:
+        - Friends
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: userId
+          in: path
+      responses:
+        "204":
+          description: Friend removed
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "404":
+          description: Friend not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not remove friend
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /conversations:
+    post:
+      summary: Open a direct conversation
+      description: Returns the existing direct conversation with this friend (200) or
+        creates it (201). Requires an accepted friendship.
+      tags:
+        - Conversations
+      security:
+        - BearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                  description: Id of the friend to chat with
+              required:
+                - userId
+      responses:
+        "200":
+          description: Existing conversation returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  type:
+                    type: string
+                    enum:
+                      - direct
+                  partner:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      username:
+                        type: string
+                    required:
+                      - id
+                      - username
+                  lastMessage:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      conversationId:
+                        type: string
+                        format: uuid
+                      senderId:
+                        type: string
+                        format: uuid
+                      body:
+                        type: string
+                      clientMessageId:
+                        type: string
+                        format: uuid
+                      createdAt:
+                        type: string
+                        format: date-time
+                    required:
+                      - id
+                      - conversationId
+                      - senderId
+                      - body
+                      - clientMessageId
+                      - createdAt
+                  unreadCount:
+                    type: integer
+                    minimum: 0
+                required:
+                  - id
+                  - type
+                  - partner
+                  - lastMessage
+                  - unreadCount
+        "201":
+          description: Conversation created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  type:
+                    type: string
+                    enum:
+                      - direct
+                  partner:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      username:
+                        type: string
+                    required:
+                      - id
+                      - username
+                  lastMessage:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      conversationId:
+                        type: string
+                        format: uuid
+                      senderId:
+                        type: string
+                        format: uuid
+                      body:
+                        type: string
+                      clientMessageId:
+                        type: string
+                        format: uuid
+                      createdAt:
+                        type: string
+                        format: date-time
+                    required:
+                      - id
+                      - conversationId
+                      - senderId
+                      - body
+                      - clientMessageId
+                      - createdAt
+                  unreadCount:
+                    type: integer
+                    minimum: 0
+                required:
+                  - id
+                  - type
+                  - partner
+                  - lastMessage
+                  - unreadCount
+        "400":
+          description: Invalid request, or a conversation with yourself
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: object
+                    properties:
+                      error:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            path:
+                              type: string
+                            message:
+                              type: string
+                          required:
+                            - path
+                            - message
+                    required:
+                      - error
+                      - details
+                  - type: object
+                    properties:
+                      error:
+                        type: string
+                    required:
+                      - error
+        "403":
+          description: No accepted friendship with this user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not open conversation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+    get:
+      summary: List conversations
+      description: Returns your conversations, most recent message first.
+        Conversations without messages come last.
+      tags:
+        - Conversations
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Conversations returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    type:
+                      type: string
+                      enum:
+                        - direct
+                    partner:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        username:
+                          type: string
+                      required:
+                        - id
+                        - username
+                    lastMessage:
+                      type:
+                        - object
+                        - "null"
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        conversationId:
+                          type: string
+                          format: uuid
+                        senderId:
+                          type: string
+                          format: uuid
+                        body:
+                          type: string
+                        clientMessageId:
+                          type: string
+                          format: uuid
+                        createdAt:
+                          type: string
+                          format: date-time
+                      required:
+                        - id
+                        - conversationId
+                        - senderId
+                        - body
+                        - clientMessageId
+                        - createdAt
+                    unreadCount:
+                      type: integer
+                      minimum: 0
+                  required:
+                    - id
+                    - type
+                    - partner
+                    - lastMessage
+                    - unreadCount
+        "500":
+          description: Could not list conversations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /conversations/{id}/read:
+    post:
+      summary: Mark a conversation as read
+      description: Sets your read marker to now, which resets unreadCount.
+      tags:
+        - Conversations
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Conversation marked as read
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "404":
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not mark conversation as read
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /conversations/{id}/messages:
+    get:
+      summary: List messages
+      description: Returns messages newest first. Use nextCursor as `before` to page
+        backwards through older messages.
+      tags:
+        - Conversations
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+            description: nextCursor of the previous page
+          required: false
+          description: nextCursor of the previous page
+          name: before
+          in: query
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          required: false
+          name: limit
+          in: query
+      responses:
+        "200":
+          description: Messages returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        conversationId:
+                          type: string
+                          format: uuid
+                        senderId:
+                          type: string
+                          format: uuid
+                        body:
+                          type: string
+                        clientMessageId:
+                          type: string
+                          format: uuid
+                        createdAt:
+                          type: string
+                          format: date-time
+                      required:
+                        - id
+                        - conversationId
+                        - senderId
+                        - body
+                        - clientMessageId
+                        - createdAt
+                    description: Newest message first
+                  nextCursor:
+                    type:
+                      - string
+                      - "null"
+                    description: Pass as `before` to load older messages. null when there are no
+                      older messages.
+                required:
+                  - items
+                  - nextCursor
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "404":
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not list messages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+    post:
+      summary: Send a message
+      description: Stores a message (201). Sending again with the same clientMessageId
+        returns the stored message (200) instead of creating a duplicate. Direct
+        conversations require an accepted friendship.
+      tags:
+        - Conversations
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                clientMessageId:
+                  type: string
+                  format: uuid
+                  description: Generated by the client. Resending the same id returns the stored
+                    message.
+              required:
+                - body
+                - clientMessageId
+      responses:
+        "200":
+          description: Message with this clientMessageId already exists and is returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  conversationId:
+                    type: string
+                    format: uuid
+                  senderId:
+                    type: string
+                    format: uuid
+                  body:
+                    type: string
+                  clientMessageId:
+                    type: string
+                    format: uuid
+                  createdAt:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - conversationId
+                  - senderId
+                  - body
+                  - clientMessageId
+                  - createdAt
+        "201":
+          description: Message created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  conversationId:
+                    type: string
+                    format: uuid
+                  senderId:
+                    type: string
+                    format: uuid
+                  body:
+                    type: string
+                  clientMessageId:
+                    type: string
+                    format: uuid
+                  createdAt:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - conversationId
+                  - senderId
+                  - body
+                  - clientMessageId
+                  - createdAt
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "403":
+          description: The direct conversation partner is no longer your friend
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "409":
+          description: This clientMessageId was already used in another conversation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not send message
           content:
             application/json:
               schema:

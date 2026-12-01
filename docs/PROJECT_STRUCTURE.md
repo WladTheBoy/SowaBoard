@@ -1,10 +1,10 @@
 # Projektstruktur
 
-_Zuletzt aktualisiert: 2026-11-29 – Typecheck- und Biome-Meldungen behoben_
+_Zuletzt aktualisiert: 2026-12-01 – Freunde und 1:1-Chats_
 
 ## Überblick
 
-SowaBoard ist eine Electron-Desktop-App (React 19, TypeScript, electron-vite) zur Verwaltung von Projekten, Tickets (Kanban-Board) und Dokumentationsseiten pro Projekt. Ein KI-Chat ist geplant, aber derzeit nicht eingebaut. Das Backend ist **nicht Teil dieses Repos**: Es läuft als separater Server (Standard `http://localhost:3000`, PostgreSQL laut `/health/db`). Der Vertrag zwischen App und Backend ist `openapi/openapi.yaml`, aus dem die TypeScript-Typen für den Renderer generiert werden. Alle Backend-Requests laufen vom Renderer über IPC durch den Main-Prozess.
+SowaBoard ist eine Electron-Desktop-App (React 19, TypeScript, electron-vite) zur Verwaltung von Projekten, Tickets (Kanban-Board) und Dokumentationsseiten pro Projekt. Benutzer können sich gegenseitig als Freunde hinzufügen und mit Freunden 1:1 chatten. Neue Nachrichten kommen per Polling, ein WebSocket ist noch nicht eingebaut. Ein KI-Chat ist geplant, aber derzeit nicht eingebaut. Das Backend ist **nicht Teil dieses Repos**: Es läuft als separater Server (Standard `http://localhost:3000`, PostgreSQL laut `/health/db`). Der Vertrag zwischen App und Backend ist `openapi/openapi.yaml`, aus dem die TypeScript-Typen für den Renderer generiert werden. Alle Backend-Requests laufen vom Renderer über IPC durch den Main-Prozess.
 
 ## Verzeichnisbaum
 
@@ -26,7 +26,7 @@ SowaBoard/
 │   │   └── index.d.ts            # Typen für window.electron
 │   ├── shared/                   # Typen, die Main, Preload und Renderer teilen
 │   │   ├── api.ts                # ApiRequest / ApiResponse
-│   │   ├── auth.ts               # AuthSession / AuthenticatedUser
+│   │   ├── auth.ts               # AuthSession / AuthenticatedUser / UserRole, Guard isUserRole
 │   │   └── guards.ts             # Gemeinsame Type Guards (isRecord)
 │   └── renderer/
 │       ├── index.html            # HTML-Einstieg inkl. CSP
@@ -41,9 +41,15 @@ SowaBoard/
 │           │   ├── base.css      # Basis-Reset
 │           │   ├── main.css      # Design-Tokens und gesamtes App-Styling (eigene CSS-Klassen)
 │           │   └── logo.svg
+│           ├── hooks/
+│           │   └── useChat.ts    # Freunde, Anfragen, Chats, Nachrichten, Polling
 │           └── components/
 │               ├── Login.tsx     # Anmelden / Registrieren: Navy-Seite mit Produktaussage und Feature-Liste, Formular mit Passwort-Toggle
-│               └── PageEditor.tsx# Tiptap-Editor für Dokumentationsseiten
+│               ├── PageEditor.tsx# Tiptap-Editor für Dokumentationsseiten
+│               └── chat/
+│                   ├── ChatView.tsx      # Chat-Ansicht: Chatliste links, Verlauf / Freunde / Leerzustand rechts
+│                   ├── MessageThread.tsx # Verlauf eines Chats mit Eingabe
+│                   └── FriendsPanel.tsx  # Freund hinzufügen, Anfragen, Freundesliste
 ├── biome.json                    # Lint- und Format-Konfiguration
 ├── electron-builder.yml          # Packaging-Konfiguration
 ├── electron.vite.config.ts       # Build-Konfiguration (main, preload, renderer)
@@ -54,22 +60,48 @@ SowaBoard/
 ## Frontend (React / TypeScript / Tailwind)
 
 - **Einstiegspunkt:** `src/renderer/src/main.tsx` rendert `App` aus `App.tsx` im StrictMode.
-- **Routing:** keins. `App` zeigt `Login`, solange kein Benutzer angemeldet ist, sonst `Board`. Innerhalb des Boards wird über State umgeschaltet: ist `selectedPageId` gesetzt, erscheint der `PageEditor`, sonst das Kanban-Board.
-- **State-Management:** nur lokaler React-State (`useState`) in `Board`. Kein globaler Store. Projekte, Tickets, Benutzer und Seiten werden beim Start über `loadBoard()` parallel geladen. Danach werden sie nach jeder Mutation lokal aktualisiert.
+- **Routing:** keins. `App` zeigt `Login`, solange kein Benutzer angemeldet ist, sonst `Board`. Innerhalb des Boards wird über State umgeschaltet:
+  - `view: 'board' | 'chats'` (Typ `BoardView`). Der Sidebar-Eintrag "Chats" setzt `chats`, und dann ersetzt `ChatView` den Inhaltsbereich. `showBoard()` schaltet zurück und schließt den offenen Chat. Aufgerufen wird es von "Board", von Projekten, vom Seitenbaum und von "Neue Seite". Aktiv-Markierungen von Board, Projekten und Seiten gelten nur in der Board-Ansicht.
+  - In der Board-Ansicht: Ist `selectedPageId` gesetzt, erscheint der `PageEditor`, sonst das Kanban-Board.
+- **State-Management:** nur lokaler React-State (`useState`) in `Board`. Kein globaler Store. Projekte, Tickets, Benutzer und Seiten werden beim Start über `loadBoard()` parallel geladen. Danach werden sie nach jeder Mutation lokal aktualisiert. Chat-State liegt im Hook `useChat`, den `Board` aufruft (siehe unten).
+- **Chats (`hooks/useChat.ts`):** `useChat(currentUserId)` liefert ein `ChatState`-Objekt mit Daten (`friends`, `requests`, `conversations`, `activeConversation`, `messages`, `canSend`, `unreadTotal`, `error`, ...) und Aktionen (Anfrage senden/annehmen/ablehnen, Freund entfernen, Chat öffnen/auswählen/schließen, ältere Nachrichten laden, senden, erneut senden).
+  - **Polling:** Freunde, Anfragen und Chatliste alle 15 s, ab dem Login und auch in der Board-Ansicht, damit das Sidebar-Badge aktuell bleibt. Der offene Chat wird alle 4 s geladen (jeweils die neuesten 50 Nachrichten). Beides läuft nur bei sichtbarem Fenster und lädt beim Zurückkehren sofort. Hintergrund siehe `docs/decisions/0002-chat-polling.md`.
+  - **Nachrichten:** `messages` ist aufsteigend sortiert. Ältere Seiten kommen per Cursor (`nextCursor` als `before`, 50 pro Seite). Zusammengeführt wird über den Schlüssel `senderId:clientMessageId`.
+  - **Senden ist optimistisch:** Die `clientMessageId` kommt aus `crypto.randomUUID()`, Zustände sind `sending`, `sent` und `failed`. Erneutes Senden nutzt dieselbe `clientMessageId`, das Backend legt dann kein Duplikat an.
+  - **`canSend`:** wahr, wenn der Chatpartner in `friends` steht (bis die Freundesliste geladen ist, immer wahr). Ein 403 beim Senden lädt die Freundesliste neu.
+  - **Fehler:** Fehlermeldungen werden per Statuscode auf Deutsch gesetzt (`requestError`). Fehler beim Polling des offenen Chats werden bewusst nicht angezeigt, ein fehlgeschlagenes `/read` wird ignoriert.
+  - **Lesestatus:** Ein Chat wird beim Öffnen und bei neuen Nachrichten des Partners als gelesen markiert.
+  - **Badge:** Der Sidebar-Eintrag "Chats" zeigt `unreadTotal` plus offene eingehende Anfragen.
 - **API-Zugriff:** ausschließlich über `api` aus `api/client.ts` (`openapi-fetch`, typisiert über `paths` aus `generated/schema.d.ts`). Datentypen werden aus `paths[...]` abgeleitet, zum Beispiel `Ticket`, `Project`, `Page`. Hilfsfunktionen: `requireApiData`, `throwOnApiError`, `apiErrorMessage`.
-- **Auth im Renderer:** Access-Token und Ablaufzeit liegen nur im Speicher (`setAccessToken`/`clearAccessToken`). Der Bearer-Header wird per Middleware gesetzt. Bei 401 oder abgelaufenem Token ruft der Client `onUnauthorized` auf, und `App` meldet den Benutzer ab. Nach einem Neustart muss man sich neu anmelden.
+- **Auth im Renderer:** Access-Token und Ablaufzeit liegen nur im Speicher (`setAccessToken`/`clearAccessToken`). Der Bearer-Header wird per Middleware gesetzt. Bei 401 oder abgelaufenem Token ruft der Client `onUnauthorized` auf, und `App` meldet den Benutzer ab. Nach einem Neustart muss man sich neu anmelden. Der angemeldete Benutzer hat `id`, `username` und `role` (`user` / `admin`). Die Rolle wird im UI noch nicht verwendet.
 - **Wichtige Komponenten:**
   - `Board` (in `App.tsx`): Sidebar mit Projekten und Seitenbaum, Kanban mit drei Spalten (`todo`, `in-progress`, `done`, angezeigt als "Zu erledigen", "In Arbeit", "Erledigt"), Drag-and-drop, Dialoge für Tickets und Projekte. Der Kopf zeigt Projekttitel, die Zusammenfassung "X Tickets, Y in Arbeit", die Suche und "Ticket erstellen" in einer Zeile. Bei wenig Platz brechen Suche und Button in eine zweite Zeile um. Tickets werden über diesen Button oder "Ticket hinzufügen" unter jeder Spalte angelegt.
   - `PageEditor`: Tiptap (StarterKit, Markdown, Placeholder), speichert Markdown. Autosave 800 ms nach der letzten Änderung, außerdem beim Verlassen des Editors und manuell. Gespeichert wird über eine Promise-Warteschlange. Kopf mit Speicherstatus, "Speichern", "Neue Unterseite" und "Löschen". Löschen fragt über einen eigenen Dialog (Klassen aus dem Abschnitt "Dialoge"). Die Toolbar nutzt lucide-Icons mit `aria-label` und `title`. Props: `page`, `onSave`, `onDelete`, `onCreateChild`.
-- **Styling:** Tailwind v4 wird in `main.css` importiert, die App nutzt aber fast nur eigene semantische CSS-Klassen in `main.css` (ca. 2030 Zeilen). Utility-Klassen kommen im JSX praktisch nicht vor. Aufbau der Datei:
-  1. **Design-Tokens** (`:root` am Dateianfang): Flächen (`--surface-*`), Rahmen (`--border-*`), Text (`--text-*`), Akzent (`--accent*`), Marke (`--brand-navy*`), Status (`--danger*`), Abstände (`--space-1` bis `--space-6` = 4 bis 32 px), Radien (`--radius-*`), Schatten (`--shadow-*`), Schriftgrößen (`--font-size-2xs` bis `--font-size-lg` = 10 bis 15 px), Dauer (`--duration-*`).
+  - `ChatView` (Props `chat`, `currentUserId`): Links stehen der Umschalter "Freunde" (mit Badge für offene Anfragen) und die Chatliste (Partner, Vorschau mit "Du: " bei eigenen Nachrichten, Zeit, Ungelesen-Zähler). Rechts steht je nach Zustand `FriendsPanel`, `MessageThread` oder ein Leerzustand. Fehler aus `useChat` erscheinen oben rechts und lassen sich schließen.
+  - `MessageThread`:
+    - Wird mit `key={conversation.id}` gerendert, sodass Entwurf, Scrollposition und Fokus beim Chat-Wechsel zurückgesetzt werden.
+    - Tagestrenner ("Heute", "Gestern", Datum) und Gruppierung nach Absender (Klasse `starts-group`).
+    - Scrollt nur nach unten, wenn man schon unten war, und hält die Position beim Nachladen älterer Nachrichten.
+    - Textarea: Enter sendet, Shift+Enter macht eine neue Zeile. Ab 3500 Zeichen erscheint ein Zähler, das Maximum ist 4000.
+    - Bei `canSend === false` steht statt der Eingabe ein Hinweis.
+  - `FriendsPanel`: Formular "Freund hinzufügen", "Erhaltene Anfragen" (Annehmen / Ablehnen), "Gesendete Anfragen" (Zurückziehen über `/decline`) und die Freundesliste ("Chat öffnen", Entfernen mit Bestätigungsdialog im `.modal-*`-Muster).
+- **Styling:** Tailwind v4 wird in `main.css` importiert, die App nutzt aber fast nur eigene semantische CSS-Klassen in `main.css` (ca. 2650 Zeilen). Utility-Klassen kommen im JSX praktisch nicht vor. Aufbau der Datei:
+  1. **Design-Tokens** (`:root` am Dateianfang): Flächen (`--surface-*`), Rahmen (`--border-*`), Text (`--text-*`), Akzent (`--accent*`), Marke (`--brand-navy*`), Status (`--danger*`), Abstände (`--space-1` bis `--space-6` = 4 bis 32 px), Radien (`--radius-*`), Schatten (`--shadow-*`), Schriftgrößen (`--font-size-2xs` bis `--font-size-lg` = 10 bis 15 px), Dauer (`--duration-*`), Mono-Schrift (`--font-mono`, Cascadia Mono, für Ticket-ID, Code, Uhrzeiten und Zähler im Chat).
   2. Basisregeln und gemeinsame Bausteine (`.icon-button`, `.primary-button`, `.login-error`). Diese Bereiche bestehen noch aus mehreren übereinanderliegenden Design-Durchgängen. Für einen Selektor gilt dort die letzte Definition.
-  3. **Abschnitt „Board und Sidebar"**: Jeder Selektor ist genau einmal definiert. Er nutzt nur Tokens und die lokalen Variablen `--sidebar-width` und `--topbar-height` auf `.app-shell`. Die Media-Queries ändern nur diese Variablen und wenige Layoutwerte. Abstände liegen auf dem 4px-Raster, Gewichte sind 500 (nur der Projekttitel 600). Zähler sind gedämpfter Text mit `tabular-nums`, Spalten haben 12px Radius, Karten 8px. Der Akzent steht nur beim aktiven Projekt, bei der ausgewählten Seite, beim primären Button, beim Fokus und beim Spaltenpunkt "In Arbeit". Icons in der Chrome haben 16px, in Chips 12px. Die Statuswahl auf den Karten hat denselben Pfeil wie die Dialog-Selects (14px).
+  3. **Abschnitt „Board und Sidebar"**: Jeder Selektor ist genau einmal definiert. Er nutzt nur Tokens und die lokalen Variablen `--sidebar-width` und `--topbar-height` auf `.app-shell`. Die Media-Queries ändern nur diese Variablen und wenige Layoutwerte. Abstände liegen auf dem 4px-Raster, Gewichte sind 500 (nur der Projekttitel 600). Zähler sind gedämpfter Text mit `tabular-nums`, Spalten haben 12px Radius, Karten 8px. Der Akzent steht nur beim aktiven Projekt, bei der ausgewählten Seite, beim primären Button, beim Fokus, beim Spaltenpunkt "In Arbeit" und als Textfarbe beim Ungelesen-Badge (`.nav-count.is-unread`). Icons in der Chrome haben 16px, in Chips 12px. Die Statuswahl auf den Karten hat denselben Pfeil wie die Dialog-Selects (14px).
   4. **Abschnitt „Login"**: Jeder Selektor ist genau einmal definiert. `.login-error` wird auch im Board für Fehlermeldungen benutzt. Im Login wird sie deshalb nur über `.login-form .login-error` gestaltet. Alle Abstände liegen auf dem 4px-Raster, Überschriften und Labels haben Gewicht 500, die Akzentfarbe steht nur bei Button, Link und Fokus.
   5. **Abschnitt „Dialoge"**: Ticket- und Projektdialoge (`.modal-*`, `.ticket-modal`, `.form-field`, `.form-row`, `.secondary-button`). Jeder Selektor ist genau einmal definiert und nutzt Tokens. Dialog-Radius 12px, Felder 6px, Überschrift 600, Labels 500. Der Lösch-Button wird über `.modal-actions .danger-button` rot, gesperrte Buttons über `.modal-actions button:disabled` blass. `.secondary-button` wird auch im Seiteneditor verwendet. Selects haben `appearance: none` und den lucide-Pfeil als Hintergrund, 12px vom rechten Rand. "Zugewiesen an" ist ein Select aus den aktiven Benutzern. Ein gelöschter oder unbekannter Wert eines bestehenden Tickets bleibt als zusätzliche Option erhalten.
-  6. **Abschnitt „Seiteneditor"**: `.page-*`, `.tiptap-*`, `.toolbar-divider`. Jeder Selektor ist genau einmal definiert und nutzt Tokens. Bedienelemente 12px, Kopf-Buttons 32px hoch, Toolbar-Buttons 32 x 32px. Aktives Format im Akzent, Hover neutral. Code in `Cascadia Mono` wie die Ticket-ID. Listen im Editor setzen `list-style` selbst, weil `base.css` und das Tailwind-Preflight es entfernen.
+  6. **Abschnitt „Seiteneditor"**: `.page-*`, `.tiptap-*`, `.toolbar-divider`. Jeder Selektor ist genau einmal definiert und nutzt Tokens. Bedienelemente 12px, Kopf-Buttons 32px hoch, Toolbar-Buttons 32 x 32px. Aktives Format im Akzent, Hover neutral. Code in `--font-mono` wie die Ticket-ID. Listen im Editor setzen `list-style` selbst, weil `base.css` und das Tailwind-Preflight es entfernen.
+  7. **Abschnitt „Chats"** (`.chat-*`, `.friends-*`, am Dateiende):
+     - Jeder Selektor ist genau einmal definiert. Lokale Variablen auf `.chat-view`: `--chat-view-offset` (spiegelt den Innenabstand von `.board-content`, 32 + 48px), `--chat-list-width` (280 / 240 / 200px) und `--chat-header-height` (56px, gemeinsam für beide Spaltenköpfe).
+     - Gewichte 500, nur der ungelesene Chatname und Zähler haben 600. Uhrzeiten und Zähler stehen in `--font-mono`.
+     - **Akzent bewusst sparsam:** Nur die eigenen Nachrichten (`--accent-soft`), der Senden-Button, der Fokus und der Ungelesen-Text (`--accent-text`) sind farbig. Der aktive Chat in der Liste ist **absichtlich neutral** (`--surface-hover` mit innerer Hairline) und unterscheidet sich darin von Projekt und Seite in der Sidebar. Entscheidung vom 2026-12-01, nicht angleichen.
+     - Fehlgeschlagene Nachrichten haben `--danger-soft` als Fläche und einen 30-%-Hairline-Rahmen.
+     - Der Fokusring in der scrollenden Chatliste liegt innen (`outline-offset: -2px`).
+     - Die Textarea wächst per `field-sizing: content` von 40 bis 160px.
+     - Responsive: Bei 500px stehen Liste und Verlauf untereinander. Es gibt keine Umschaltung "nur Liste oder nur Chat".
 - **Gemeinsame Klassen:** `.app-brand` (Sidebar und Login), `.primary-button` (Board, Dialoge, Login), `.login-error` (Board und Login). Bereichsspezifische Regeln für diese Klassen werden eingegrenzt, zum Beispiel über `.sidebar .app-brand`, `.login-brand` oder `.login-submit`.
-- **Icons:** `lucide-react` (siehe `docs/decisions/0001-icons-lucide-react.md`). Icons werden als Komponente mit `size` und `aria-hidden="true"` eingebunden. Unicode-Zeichen als Icons kommen nur noch außerhalb von Board und Sidebar vor (Dialoge, Seiteneditor).
+- **Icons:** `lucide-react` (siehe `docs/decisions/0001-icons-lucide-react.md`). Icons werden als Komponente mit `size` und `aria-hidden="true"` eingebunden. Im Chat: `MessageSquare` (Sidebar-Eintrag, "Chat öffnen", Leerzustand), `Users` (Freunde-Umschalter), `UserPlus` (Anfrage senden), `UserMinus` (Freund entfernen), `Send`, `RotateCw` (Erneut senden). Unicode-Zeichen als Icons kommen nur noch außerhalb von Board und Sidebar vor (Dialoge, Seiteneditor).
 
 ## Electron
 
@@ -129,10 +161,12 @@ SowaBoard/
 - **Komponenten:** Function Components mit Hooks, Default-Export pro Komponente, Props-Interface `<Name>Props`.
 - **Typsicherheit:** Keine `as X`-Casts und keine `!`-Assertions. Unsichere Werte (Select-Werte, `relatedTarget`, DOM-Abfragen) werden per Type Guard oder Guard Clause geprüft, zum Beispiel `isTicketStatus`, `isTicketPriority` und `isOutside` in `App.tsx`. `as const` ist erlaubt.
 - **Kommentare:** Nur für nicht offensichtliche Logik, auf Deutsch.
-- **Biome:** `bun run check` läuft ohne Fehler, Warnungen und Infos. Bewusste Ausnahmen stehen als `biome-ignore <regel>: <Begründung>` direkt an der Stelle, die Regel bleibt in `biome.json` aktiv. Bisher betrifft das `noStaticElementInteractions` (Fokus-Container der Menüs, Kanban-Spalten für Drag-and-drop, Modal-Backdrops) und `noImportantStyles` (`prefers-reduced-motion`).
+- **Biome:** `bun run check` läuft ohne Fehler, Warnungen und Infos. Bewusste Ausnahmen stehen als `biome-ignore <regel>: <Begründung>` direkt an der Stelle, die Regel bleibt in `biome.json` aktiv. Bisher betrifft das `noStaticElementInteractions` (Fokus-Container der Menüs, Kanban-Spalten für Drag-and-drop, Modal-Backdrops), `noImportantStyles` (`prefers-reduced-motion`) und `useExhaustiveDependencies` (Scroll-Effekt in `MessageThread`, der bei jeder Änderung von `messages` laufen soll).
 - **Barrierefreiheit:** Navigation ohne Seitenwechsel läuft über `<button type="button">`, nicht über `<a href="#">`. Der aktive Eintrag hat `aria-current="page"`. Eingabefelder in Dialogen werden per `useRef` und `useEffect` fokussiert, nicht mit `autoFocus`.
 - **TypeScript-Konfiguration:** `tsconfig.web.json` nutzt `paths` ohne `baseUrl`, weil `baseUrl` ab TypeScript 6 veraltet ist. Pfade beginnen deshalb mit `./`.
-- **Fehlerbehandlung im Renderer:** `requireApiData` / `throwOnApiError` mit deutscher Fallback-Meldung. Die Meldung landet im State (`apiError`, `pageError`) und wird als `role="alert"` angezeigt.
+- **Fehlerbehandlung im Renderer:** `requireApiData` / `throwOnApiError` mit deutscher Fallback-Meldung. Die Meldung landet im State (`apiError`, `pageError`) und wird als `role="alert"` angezeigt. `useChat` prüft stattdessen `response.ok` und bildet Statuscodes auf eigene deutsche Meldungen ab, weil die Backend-Meldungen englisch sind.
+- **Hooks:** Logik mit eigenem State und Netzwerkzugriff, die nicht zu einer einzelnen Komponente gehört, liegt in `src/renderer/src/hooks/` als benannter Export (`useChat`). Komponenten darunter bekommen Daten und Aktionen per Props.
+- **Screenreader-Zusätze:** Zusatztext für Badges steht als `<span className="sr-only">` im Element, nicht als `aria-label` auf einem `span` (Biome `useAriaPropsSupportedByRole`).
 - **IPC:** Kanalnamen nach dem Schema `<bereich>:<aktion>`. Eingaben aus dem Renderer kommen im Main-Prozess als `unknown` an und werden dort geprüft.
 - **Ticket-Werte:** Status `todo` | `in-progress` | `done`, Priorität `Niedrig` | `Mittel` | `Hoch`. Standardwerte: `Mittel`, `todo`, Label `Allgemein`. IDs sind UUIDs. Auf den Ticketkarten werden die ersten 8 Zeichen angezeigt, die volle ID steht im Tooltip.
 - **CSS:** Neue Regeln verwenden Design-Tokens statt fester Werte. Für Board und Sidebar wird der bestehende Abschnitt angepasst, statt weiter unten neue Überschreibungen anzuhängen.
@@ -157,3 +191,6 @@ Diese Punkte sind nur dokumentiert, nicht behoben.
   - `author` und die Publish-URL zeigen auf `example.com`.
 - **Projekt löschen ist nicht atomar:** Der Renderer löscht erst alle Tickets einzeln und dann das Projekt. Bricht das mittendrin ab, bleibt ein Teilzustand zurück. Existieren noch Dokumentationsseiten, ist der Lösch-Button im Dialog gesperrt.
 - `BrowserWindow` läuft mit `sandbox: false`.
+- **Chats ohne Echtzeit:** Neue Nachrichten erscheinen erst nach bis zu 4 s (offener Chat) bzw. 15 s (Liste, Badge). Kommen in 4 s mehr als 50 Nachrichten, fehlen dazwischen welche, bis der Chat neu geöffnet wird. Ersatz durch WebSocket siehe ADR 0002.
+- **Rollen ungenutzt:** Die Spec kennt `role` und Admin-Rechte für `/users`. Das Frontend reicht `role` nur durch.
+- **`GET /users` lädt alle Benutzer** für "Zugewiesen an". Das skaliert nicht und sollte später auf Projektmitglieder oder Freunde eingeschränkt werden.

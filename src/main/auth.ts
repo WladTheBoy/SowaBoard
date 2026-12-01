@@ -1,4 +1,4 @@
-import type { AuthSession } from '../shared/auth'
+import { type AuthSession, isUserRole } from '../shared/auth'
 import { isRecord } from '../shared/guards'
 import { apiBaseUrl } from './api'
 
@@ -50,13 +50,19 @@ async function authenticate(
     throw new Error('Das Backend hat eine ungültige Anmeldeantwort zurückgegeben.')
   }
 
+  const role = body.user.role
+  if (!isUserRole(role)) {
+    throw new Error('Das Backend hat eine ungültige Anmeldeantwort zurückgegeben.')
+  }
+
   return {
     accessToken: body.accessToken,
     tokenType: 'Bearer',
     expiresIn: body.expiresIn,
     user: {
       id: body.user.id,
-      username: body.user.username
+      username: body.user.username,
+      role
     }
   }
 }

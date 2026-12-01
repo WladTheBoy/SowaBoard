@@ -1,6 +1,13 @@
+export type UserRole = 'user' | 'admin'
+
+export function isUserRole(value: unknown): value is UserRole {
+  return value === 'user' || value === 'admin'
+}
+
 export interface AuthenticatedUser {
   id: string
   username: string
+  role: UserRole
 }
 
 export interface AuthSession {

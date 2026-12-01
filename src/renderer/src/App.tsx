@@ -6,6 +6,7 @@ import {
   Equal,
   FileText,
   LogOut,
+  MessageSquare,
   Pencil,
   Plus,
   Search,
@@ -24,8 +25,10 @@ import {
 } from './api/client'
 import type { paths } from './api/generated/schema'
 import logo from './assets/logo.svg'
+import ChatView from './components/chat/ChatView'
 import Login from './components/Login'
 import PageEditor, { type Page } from './components/PageEditor'
+import { useChat } from './hooks/useChat'
 
 type Project = paths['/projects']['get']['responses']['200']['content']['application/json'][number]
 type Ticket = paths['/tickets']['get']['responses']['200']['content']['application/json'][number]
@@ -33,6 +36,7 @@ type User = paths['/users']['get']['responses']['200']['content']['application/j
 type AuthenticatedUser = paths['/auth/me']['get']['responses']['200']['content']['application/json']
 type TicketStatus = Ticket['status']
 type TicketPriority = Ticket['priority']
+type BoardView = 'board' | 'chats'
 
 type ProjectDialog =
   | { mode: 'create' }
@@ -94,8 +98,17 @@ function Board({
   const [ticketLabel, setTicketLabel] = useState('Allgemein')
   const [draggedTicketId, setDraggedTicketId] = useState<string | null>(null)
   const [dropTargetStatus, setDropTargetStatus] = useState<TicketStatus | null>(null)
+  const [view, setView] = useState<BoardView>('board')
   const projectNameInputRef = useRef<HTMLInputElement>(null)
   const ticketTitleInputRef = useRef<HTMLInputElement>(null)
+  const chat = useChat(user.id)
+  const isBoardView = view === 'board'
+  const chatBadgeCount = chat.unreadTotal + chat.requests.incoming.length
+
+  const showBoard = (): void => {
+    setView('board')
+    chat.closeConversation()
+  }
 
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? null
   const selectedPage = pages.find((page) => page.id === selectedPageId) ?? null
@@ -431,6 +444,7 @@ function Board({
       const page = requireApiData(data, error, 'Seite konnte nicht erstellt werden.')
       setPages((current) => [...current, page])
       setSelectedPageId(page.id)
+      showBoard()
       setActiveProjectId(projectId)
       setExpandedProjectIds((current) => new Set(current).add(projectId))
     } catch (error) {
@@ -479,13 +493,14 @@ function Board({
       const nextAncestors = new Set(ancestors).add(page.id)
       return [
         <button
-          aria-current={selectedPageId === page.id ? 'page' : undefined}
-          className={`page-nav-link${selectedPageId === page.id ? ' selected' : ''}`}
+          aria-current={isBoardView && selectedPageId === page.id ? 'page' : undefined}
+          className={`page-nav-link${isBoardView && selectedPageId === page.id ? ' selected' : ''}`}
           key={page.id}
           onClick={() => {
             setActiveProjectId(projectId)
             setSelectedPageId(page.id)
             setPageError('')
+            showBoard()
           }}
           style={{ paddingLeft: `${10 + depth * 14}px` }}
           type="button"
@@ -511,9 +526,12 @@ function Board({
         <nav className="main-nav" aria-label="Hauptnavigation">
           <span className="nav-heading">Arbeitsbereich</span>
           <button
-            className={`nav-link${selectedPage ? '' : ' active'}`}
-            aria-current={selectedPage ? undefined : 'page'}
-            onClick={() => setSelectedPageId('')}
+            className={`nav-link${isBoardView && !selectedPage ? ' active' : ''}`}
+            aria-current={isBoardView && !selectedPage ? 'page' : undefined}
+            onClick={() => {
+              setSelectedPageId('')
+              showBoard()
+            }}
             type="button"
           >
             <span aria-hidden="true" className="nav-icon">
@@ -521,6 +539,23 @@ function Board({
             </span>
             Board
             <span className="nav-count">{projectTickets.length}</span>
+          </button>
+          <button
+            className={`nav-link${isBoardView ? '' : ' active'}`}
+            aria-current={isBoardView ? undefined : 'page'}
+            onClick={() => setView('chats')}
+            type="button"
+          >
+            <span aria-hidden="true" className="nav-icon">
+              <MessageSquare size={16} />
+            </span>
+            Chats
+            {chatBadgeCount > 0 && (
+              <span className="nav-count is-unread">
+                {chatBadgeCount}
+                <span className="sr-only"> ungelesen oder offen</span>
+              </span>
+            )}
           </button>
         </nav>
 
@@ -550,14 +585,17 @@ function Board({
                   }}
                 >
                   <button
-                    className={`project-link${activeProjectId === project.id && !selectedPage ? ' selected' : ''}`}
+                    className={`project-link${isBoardView && activeProjectId === project.id && !selectedPage ? ' selected' : ''}`}
                     onClick={() => {
                       setActiveProjectId(project.id)
                       setSelectedPageId('')
                       setOpenProjectMenuId(null)
+                      showBoard()
                     }}
                     aria-current={
-                      activeProjectId === project.id && !selectedPage ? 'page' : undefined
+                      isBoardView && activeProjectId === project.id && !selectedPage
+                        ? 'page'
+                        : undefined
                     }
                     type="button"
                   >
@@ -646,21 +684,27 @@ function Board({
       <section className="main-area" id="board">
         <header className="topbar">
           <div className="breadcrumbs">
-            <span>Board</span>
-            <span className="breadcrumb-divider">/</span>
-            <strong>
-              {selectedPage?.title ?? activeProject?.name ?? 'Kein Projekt ausgewählt'}
-            </strong>
+            {isBoardView ? (
+              <>
+                <span>Board</span>
+                <span className="breadcrumb-divider">/</span>
+                <strong>
+                  {selectedPage?.title ?? activeProject?.name ?? 'Kein Projekt ausgewählt'}
+                </strong>
+              </>
+            ) : (
+              <strong>Chats</strong>
+            )}
           </div>
         </header>
 
         <div className="board-content">
-          {pageError && (
+          {isBoardView && pageError && (
             <p className="login-error" role="alert">
               {pageError}
             </p>
           )}
-          {pagesLoadError && (
+          {isBoardView && pagesLoadError && (
             <p className="login-error" role="alert">
               {pagesLoadError}{' '}
               <button type="button" onClick={() => void loadBoard()}>
@@ -668,7 +712,7 @@ function Board({
               </button>
             </p>
           )}
-          {apiError && (
+          {isBoardView && apiError && (
             <p className="login-error" role="alert">
               {apiError}{' '}
               <button type="button" onClick={() => void loadBoard()}>
@@ -676,7 +720,9 @@ function Board({
               </button>
             </p>
           )}
-          {isLoading ? (
+          {!isBoardView ? (
+            <ChatView chat={chat} currentUserId={user.id} />
+          ) : isLoading ? (
             <div className="empty-column">Daten werden vom Backend geladen...</div>
           ) : !activeProject && apiError ? (
             <div className="empty-column">Backend-Daten konnten nicht geladen werden.</div>

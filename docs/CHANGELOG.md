@@ -1,5 +1,35 @@
 # Changelog
 
+## 2026-12-01 – Freunde und 1:1-Chats
+
+**Typ:** feat
+
+**Zusammenfassung:** Benutzer können sich per exaktem Benutzernamen als Freunde hinzufügen und mit Freunden 1:1 chatten. Neue Nachrichten kommen per Polling (4 s offener Chat, 15 s Liste und Badge). Die Oberfläche wurde mit `unslop` im Polish-Modus überarbeitet. Außerdem ist der Typecheck nach der neuen Spec (Pflichtfeld `role`) wieder grün.
+
+**Geänderte Dateien:**
+
+- `openapi/openapi.yaml`, `src/renderer/src/api/generated/schema.d.ts` – neue Spec mit `/friends`, `/conversations` und `role` (vom Entwickler übernommen und generiert)
+- `src/shared/auth.ts` – `UserRole`, `isUserRole`, `role` in `AuthenticatedUser`
+- `src/main/auth.ts` – `role` aus der Login-Antwort prüfen und weitergeben
+- `src/renderer/src/hooks/useChat.ts` – neu: State, API-Aufrufe, Polling, optimistisches Senden
+- `src/renderer/src/components/chat/ChatView.tsx` – neu: Chatliste, Umschalter "Freunde", Leerzustand, Fehlermeldung
+- `src/renderer/src/components/chat/MessageThread.tsx` – neu: Verlauf, Gruppierung, Tagestrenner, ältere Nachrichten, Eingabe
+- `src/renderer/src/components/chat/FriendsPanel.tsx` – neu: Freund hinzufügen, Anfragen, Freundesliste, Entfernen-Dialog
+- `src/renderer/src/App.tsx` – Sidebar-Eintrag "Chats" mit Badge, `view`-Umschaltung, `showBoard()`
+- `src/renderer/src/assets/main.css`:
+  - Token `--font-mono`, genutzt von `.ticket-id` und Code im Seiteneditor
+  - `.nav-count.is-unread`
+  - neuer Abschnitt "Chats"
+- `docs/PROJECT_STRUCTURE.md`, `docs/API.md` – aktualisiert
+- `docs/decisions/0002-chat-polling.md` – neu
+
+**Hinweise:**
+
+- Das Backend muss `role` bei Login und Registrierung liefern, sonst schlägt die Anmeldung mit "ungültige Anmeldeantwort" fehl.
+- Der aktive Chat in der Liste ist absichtlich neutral, nicht im Akzent wie Projekte und Seiten.
+- Nicht gegen das echte Backend getestet und nicht visuell geprüft.
+- `bun run check` meldet den fehlenden Zeilenumbruch am Ende von `README.md` (Änderung des Entwicklers, nicht Teil dieser Aufgabe).
+
 ## 2026-11-29 – Typecheck- und Biome-Meldungen behoben
 
 **Typ:** fix
