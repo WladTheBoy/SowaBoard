@@ -26,8 +26,9 @@ Gespeichert wird immer per REST. Senden ist optimistisch und idempotent über `c
 
 - Nachrichten kommen mit bis zu 4 s Verzögerung an, Badge und Chatliste mit bis zu 15 s.
 - Pro angemeldetem Client entstehen etwa 3 Requests alle 15 s, dazu einer alle 4 s bei offenem Chat.
+- **Nachtrag 2026-12-02:** Die eigenen Projekteinladungen (`GET /project-invitations`, `useProjectInvitations`) werden nach demselben Muster alle 15 s geladen. Damit sind es 4 Requests alle 15 s. Mitgliedschaften und Projektliste werden nicht gepollt.
 - Kommen in 4 s mehr als 50 Nachrichten, entsteht eine Lücke, bis der Chat neu geöffnet wird. Bei 1:1-Chats ist das praktisch ausgeschlossen.
 - **Späterer Wechsel auf WebSocket:**
-  - Backend: `GET /ws` mit Bun-Pub/Sub (`user:<id>`). Das Token kommt als erste Nachricht, nicht in der URL. Events werden als Zod-Union typisiert (`message.created`, `conversation.read`, `friend.request.created`, `friend.request.accepted`).
+  - Backend: `GET /ws` mit Bun-Pub/Sub (`user:<id>`). Das Token kommt als erste Nachricht, nicht in der URL. Events werden als Zod-Union typisiert (`message.created`, `conversation.read`, `friend.request.created`, `friend.request.accepted`, später auch `project.invitation.created`, `project.member.removed` und `project.ownership.transferred`).
   - App: Ein neues Modul `src/main/realtime.ts` hält die Verbindung im Main-Prozess. Dazu kommen die IPC-Kanäle `realtime:connect` und `realtime:disconnect` (Renderer zu Main) sowie `realtime:event` (Main zu Renderer) und in der Preload `realtime.onEvent`.
   - `useChat` reagiert dann auf Events statt zu pollen. REST bleibt für das Speichern und das Nachladen nach einem Verbindungsabbruch.

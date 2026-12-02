@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-02 – Projektmitglieder und Einladungen
+
+**Typ:** feat
+
+**Zusammenfassung:** Projekte haben jetzt einen Eigentümer und Mitglieder. Der Eigentümer lädt Freunde ein, entfernt Mitglieder und kann das Projekt übertragen. Eingeladene sehen ihre Einladungen in der Sidebar und arbeiten nach dem Annehmen im Projekt mit. Mitglieder können ein Projekt verlassen. "Zugewiesen an" listet nur noch Projektmitglieder, `GET /users` wird nicht mehr geladen.
+
+**Geänderte Dateien:**
+
+- `openapi/openapi.yaml`, `src/renderer/src/api/generated/schema.d.ts` – neue Spec mit Projektrolle, Mitgliedern und Einladungen (vom Entwickler übernommen und generiert)
+- `src/renderer/src/hooks/useProjectMembers.ts` – neu: Mitglieder und Einladungen des aktiven Projekts, Aktionen mit deutschen Fehlermeldungen
+- `src/renderer/src/hooks/useProjectInvitations.ts` – neu: eigene Einladungen, Polling 15 s, Annehmen/Ablehnen
+- `src/renderer/src/components/ProjectMembersDialog.tsx` – neu: Mitgliederliste, Einladen, Zurückziehen, Entfernen, Übertragen
+- `src/renderer/src/App.tsx`:
+  - Einladungsblock in der Sidebar
+  - Projektmenü und Kopf nach Rolle, Dialogmodus "Projekt verlassen"
+  - Mitglieder-Dialog eingebunden
+  - "Zugewiesen an" aus Mitgliedern, `GET /users` und State `users` entfernt
+- `src/renderer/src/components/chat/ChatView.tsx` – Icon `Contact` statt `Users` für Freunde
+- `src/renderer/src/assets/main.css` – Regeln für Einladungen in der Sidebar, `.members-button`, Unterabschnitt "Mitglieder-Dialog"
+- `docs/PROJECT_STRUCTURE.md`, `docs/API.md`, `docs/decisions/0002-chat-polling.md` – aktualisiert
+
+**Hinweise:**
+
+- "Mitglieder" und "Projekt verlassen" im Sidebar-Menü wählen das Projekt aus.
+- Projekte werden nicht live aktualisiert. Entfernen oder Eigentümerwechsel sieht der andere erst nach dem nächsten Neuladen.
+- Nicht gegen das echte Backend getestet und nicht visuell geprüft.
+- `bun run check` meldet weiterhin den fehlenden Zeilenumbruch am Ende von `README.md`.
+
 ## 2026-12-01 – E-Mail bei der Registrierung
 
 **Typ:** feat

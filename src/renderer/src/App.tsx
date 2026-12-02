@@ -12,6 +12,7 @@ import {
   Search,
   SquareKanban,
   Trash2,
+  Users,
   X
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -28,11 +29,13 @@ import logo from './assets/logo.svg'
 import ChatView from './components/chat/ChatView'
 import Login from './components/Login'
 import PageEditor, { type Page } from './components/PageEditor'
+import ProjectMembersDialog from './components/ProjectMembersDialog'
 import { useChat } from './hooks/useChat'
+import { useProjectInvitations } from './hooks/useProjectInvitations'
+import { useProjectMembers } from './hooks/useProjectMembers'
 
 type Project = paths['/projects']['get']['responses']['200']['content']['application/json'][number]
 type Ticket = paths['/tickets']['get']['responses']['200']['content']['application/json'][number]
-type User = paths['/users']['get']['responses']['200']['content']['application/json'][number]
 type AuthenticatedUser = paths['/auth/me']['get']['responses']['200']['content']['application/json']
 type TicketStatus = Ticket['status']
 type TicketPriority = Ticket['priority']
@@ -42,6 +45,7 @@ type ProjectDialog =
   | { mode: 'create' }
   | { mode: 'rename'; projectId: string }
   | { mode: 'delete'; projectId: string }
+  | { mode: 'leave'; projectId: string }
   | null
 
 const columns: { id: TicketStatus; title: string; color: string }[] = [
@@ -73,7 +77,6 @@ function Board({
 }): React.JSX.Element {
   const [projects, setProjects] = useState<Project[]>([])
   const [tickets, setTickets] = useState<Ticket[]>([])
-  const [users, setUsers] = useState<User[]>([])
   const [pages, setPages] = useState<Page[]>([])
   const [activeProjectId, setActiveProjectId] = useState('')
   const [selectedPageId, setSelectedPageId] = useState('')
@@ -99,6 +102,8 @@ function Board({
   const [draggedTicketId, setDraggedTicketId] = useState<string | null>(null)
   const [dropTargetStatus, setDropTargetStatus] = useState<TicketStatus | null>(null)
   const [view, setView] = useState<BoardView>('board')
+  const [invitationBusyId, setInvitationBusyId] = useState<string | null>(null)
+  const [isMembersOpen, setIsMembersOpen] = useState(false)
   const projectNameInputRef = useRef<HTMLInputElement>(null)
   const ticketTitleInputRef = useRef<HTMLInputElement>(null)
   const chat = useChat(user.id)
@@ -111,6 +116,9 @@ function Board({
   }
 
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? null
+  const isActiveOwner = activeProject?.role === 'owner'
+  const projectMembers = useProjectMembers(activeProject?.id ?? null, isActiveOwner)
+  const memberCount = projectMembers.members.length
   const selectedPage = pages.find((page) => page.id === selectedPageId) ?? null
   const projectTickets = activeProject
     ? tickets.filter((ticket) => ticket.projectId === activeProject.id)
@@ -124,10 +132,9 @@ function Board({
         (result) => ({ status: 'fulfilled' as const, result }),
         (error: unknown) => ({ status: 'rejected' as const, error })
       )
-      const [projectsResult, ticketsResult, usersResult, pagesOutcome] = await Promise.all([
+      const [projectsResult, ticketsResult, pagesOutcome] = await Promise.all([
         api.GET('/projects'),
         api.GET('/tickets'),
-        api.GET('/users'),
         pagesPromise
       ])
       const loadedProjects = requireApiData(
@@ -140,14 +147,8 @@ function Board({
         ticketsResult.error,
         'Tickets konnten nicht geladen werden.'
       )
-      const loadedUsers = requireApiData(
-        usersResult.data,
-        usersResult.error,
-        'Benutzer konnten nicht geladen werden.'
-      ).filter((user) => !user.isDeleted)
       setProjects(loadedProjects)
       setTickets(loadedTickets)
-      setUsers(loadedUsers)
       if (pagesOutcome.status === 'fulfilled') {
         try {
           setPages(
@@ -173,17 +174,36 @@ function Board({
           ? current
           : (loadedProjects[0]?.id ?? '')
       )
-      setTicketAssignee((current) => current || loadedUsers[0]?.username || '')
+      setTicketAssignee((current) => current || user.username)
     } catch (error) {
       setApiError(apiErrorMessage(error, 'Daten konnten nicht vom Backend geladen werden.'))
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [user.username])
 
   useEffect(() => {
     void loadBoard()
   }, [loadBoard])
+
+  // Nach dem Annehmen gehören Tickets und Seiten eines weiteren Projekts dazu, deshalb komplett neu laden.
+  const projectInvitations = useProjectInvitations(async (project) => {
+    await loadBoard()
+    setActiveProjectId(project.id)
+    setSelectedPageId('')
+    showBoard()
+  })
+
+  const answerInvitation = async (
+    invitationId: string,
+    answer: 'accept' | 'decline'
+  ): Promise<void> => {
+    if (invitationBusyId) return
+    setInvitationBusyId(invitationId)
+    if (answer === 'accept') await projectInvitations.accept(invitationId)
+    else await projectInvitations.decline(invitationId)
+    setInvitationBusyId(null)
+  }
 
   useEffect(() => {
     if (projectDialog) projectNameInputRef.current?.focus()
@@ -237,7 +257,7 @@ function Board({
       }
       setTicketTitle('')
       setTicketDescription('')
-      setTicketAssignee(users[0]?.username ?? '')
+      setTicketAssignee(user.username)
       setTicketPriority('Mittel')
       setTicketStatus('todo')
       setTicketLabel('Allgemein')
@@ -315,7 +335,7 @@ function Board({
     setEditingTicketId(null)
     setTicketTitle('')
     setTicketDescription('')
-    setTicketAssignee(users[0]?.username ?? '')
+    setTicketAssignee(user.username)
     setTicketPriority('Mittel')
     setTicketStatus('todo')
     setTicketLabel('Allgemein')
@@ -330,12 +350,12 @@ function Board({
   const countForStatus = (status: TicketStatus): number =>
     projectTickets.filter((ticket) => ticket.status === status).length
 
-  const activeUsernames = users.filter((user) => !user.isDeleted).map((user) => user.username)
-  // Gelöschte oder unbekannte Zuweisungen bestehender Tickets bleiben als Option erhalten.
+  const memberUsernames = projectMembers.members.map((member) => member.username)
+  // Zuweisungen an ehemalige Mitglieder oder unbekannte Namen bleiben als Option erhalten.
   const assigneeOptions =
-    ticketAssignee && !activeUsernames.includes(ticketAssignee)
-      ? [...activeUsernames, ticketAssignee]
-      : activeUsernames
+    ticketAssignee && !memberUsernames.includes(ticketAssignee)
+      ? [...memberUsernames, ticketAssignee]
+      : memberUsernames
 
   const openProjectDialog = (dialog: Exclude<ProjectDialog, null>): void => {
     if (dialog.mode === 'rename') {
@@ -343,8 +363,35 @@ function Board({
     } else {
       setProjectName('')
     }
+    // Verlassen gilt immer für das aktive Projekt (useProjectMembers), deshalb wird es ausgewählt.
+    if (dialog.mode === 'leave') {
+      projectMembers.clearError()
+      setActiveProjectId(dialog.projectId)
+      setSelectedPageId('')
+      showBoard()
+    }
     setOpenProjectMenuId(null)
     setProjectDialog(dialog)
+  }
+
+  const openMembersDialog = (projectId: string): void => {
+    setActiveProjectId(projectId)
+    setOpenProjectMenuId(null)
+    setIsMembersOpen(true)
+  }
+
+  // Fehlermeldungen setzt useProjectMembers; der Dialog zeigt projectMembers.error an.
+  const leaveProject = async (projectId: string): Promise<void> => {
+    setIsMutating(true)
+    const left = await projectMembers.leave(user.id)
+    setIsMutating(false)
+    if (!left) return
+    const remainingProjects = projects.filter((project) => project.id !== projectId)
+    setProjects(remainingProjects)
+    setTickets((current) => current.filter((ticket) => ticket.projectId !== projectId))
+    setPages((current) => current.filter((page) => page.projectId !== projectId))
+    setActiveProjectId(remainingProjects[0]?.id ?? '')
+    setProjectDialog(null)
   }
 
   const saveProject = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
@@ -559,6 +606,49 @@ function Board({
           </button>
         </nav>
 
+        {projectInvitations.invitations.length > 0 && (
+          <section className="sidebar-invitations" aria-labelledby="sidebar-invitations-title">
+            <span className="nav-heading" id="sidebar-invitations-title">
+              Einladungen
+            </span>
+            {projectInvitations.error && (
+              <p className="login-error" role="alert">
+                {projectInvitations.error}
+              </p>
+            )}
+            <ul className="invitation-list">
+              {projectInvitations.invitations.map((invitation) => (
+                <li className="invitation-item" key={invitation.id}>
+                  <span className={`project-dot ${invitation.project.color}`} />
+                  <span className="invitation-text">
+                    <span className="invitation-project">{invitation.project.name}</span>
+                    <span className="invitation-meta">von {invitation.inviter.username}</span>
+                  </span>
+                  <button
+                    className="invitation-accept"
+                    aria-label={`Einladung zu ${invitation.project.name} annehmen`}
+                    disabled={invitationBusyId !== null}
+                    onClick={() => void answerInvitation(invitation.id, 'accept')}
+                    type="button"
+                  >
+                    Annehmen
+                  </button>
+                  <button
+                    className="icon-button small-icon"
+                    aria-label={`Einladung zu ${invitation.project.name} ablehnen`}
+                    disabled={invitationBusyId !== null}
+                    onClick={() => void answerInvitation(invitation.id, 'decline')}
+                    title="Ablehnen"
+                    type="button"
+                  >
+                    <X aria-hidden="true" size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <div className="sidebar-projects">
           <div className="project-heading">
             <span className="nav-heading">Projekte</span>
@@ -636,13 +726,35 @@ function Board({
                         <Pencil aria-hidden="true" size={16} /> Umbenennen
                       </button>
                       <button
-                        className="delete-project-action"
                         role="menuitem"
-                        onClick={() => openProjectDialog({ mode: 'delete', projectId: project.id })}
+                        onClick={() => openMembersDialog(project.id)}
                         type="button"
                       >
-                        <Trash2 aria-hidden="true" size={16} /> Löschen
+                        <Users aria-hidden="true" size={16} /> Mitglieder
                       </button>
+                      {project.role === 'owner' ? (
+                        <button
+                          className="delete-project-action"
+                          role="menuitem"
+                          onClick={() =>
+                            openProjectDialog({ mode: 'delete', projectId: project.id })
+                          }
+                          type="button"
+                        >
+                          <Trash2 aria-hidden="true" size={16} /> Löschen
+                        </button>
+                      ) : (
+                        <button
+                          className="delete-project-action"
+                          role="menuitem"
+                          onClick={() =>
+                            openProjectDialog({ mode: 'leave', projectId: project.id })
+                          }
+                          type="button"
+                        >
+                          <LogOut aria-hidden="true" size={16} /> Projekt verlassen
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -759,7 +871,11 @@ function Board({
                       {activeProject.name.charAt(0).toUpperCase()}
                     </span>
                     <h1>{activeProject.name}</h1>
-                    <span className="private-badge">Gemeinsames Board</span>
+                    <span className="private-badge">
+                      {isActiveOwner ? 'Eigentümer' : 'Mitglied'}
+                      {memberCount > 0 &&
+                        `, ${memberCount} ${memberCount === 1 ? 'Mitglied' : 'Mitglieder'}`}
+                    </span>
                   </div>
                   <p>
                     {projectTickets.length === 1 ? '1 Ticket' : `${projectTickets.length} Tickets`},{' '}
@@ -777,6 +893,15 @@ function Board({
                       aria-label="Tickets suchen"
                     />
                   </label>
+                  <button
+                    className="secondary-button members-button"
+                    aria-expanded={isMembersOpen}
+                    aria-haspopup="dialog"
+                    onClick={() => openMembersDialog(activeProject.id)}
+                    type="button"
+                  >
+                    <Users aria-hidden="true" size={16} /> Mitglieder
+                  </button>
                   <button className="primary-button" onClick={openTicketCreator} type="button">
                     <Plus aria-hidden="true" size={16} /> Ticket erstellen
                   </button>
@@ -962,7 +1087,51 @@ function Board({
             aria-modal="true"
             aria-labelledby="project-modal-title"
           >
-            {projectDialog.mode === 'delete' ? (
+            {projectDialog.mode === 'leave' ? (
+              <>
+                <div className="modal-heading">
+                  <div>
+                    <h2 id="project-modal-title">Projekt verlassen</h2>
+                  </div>
+                  <button
+                    className="icon-button modal-close"
+                    onClick={() => setProjectDialog(null)}
+                    aria-label="Dialog schließen"
+                    type="button"
+                  >
+                    <X aria-hidden="true" size={16} />
+                  </button>
+                </div>
+                <p className="project-delete-message">
+                  Du verlässt „
+                  {projects.find((project) => project.id === projectDialog.projectId)?.name}“ und
+                  verlierst den Zugriff auf Tickets und Seiten dieses Projekts. Zurück kommst du nur
+                  über eine neue Einladung.
+                </p>
+                {projectMembers.error && (
+                  <p className="login-error" role="alert">
+                    {projectMembers.error}
+                  </p>
+                )}
+                <div className="modal-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => setProjectDialog(null)}
+                  >
+                    Abbrechen
+                  </button>
+                  <button
+                    type="button"
+                    className="primary-button danger-button"
+                    disabled={isMutating}
+                    onClick={() => void leaveProject(projectDialog.projectId)}
+                  >
+                    Projekt verlassen
+                  </button>
+                </div>
+              </>
+            ) : projectDialog.mode === 'delete' ? (
               <>
                 <div className="modal-heading">
                   <div>
@@ -1050,6 +1219,21 @@ function Board({
             )}
           </section>
         </div>
+      )}
+
+      {isMembersOpen && activeProject && (
+        <ProjectMembersDialog
+          project={activeProject}
+          currentUserId={user.id}
+          members={projectMembers}
+          friends={chat.friends}
+          onClose={() => setIsMembersOpen(false)}
+          onOwnershipTransferred={(project) =>
+            setProjects((current) =>
+              current.map((item) => (item.id === project.id ? project : item))
+            )
+          }
+        />
       )}
 
       {isCreateOpen && (

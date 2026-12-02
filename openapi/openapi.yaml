@@ -1512,10 +1512,17 @@ paths:
                       - violet
                       - orange
                       - cyan
+                  role:
+                    type: string
+                    enum:
+                      - owner
+                      - member
+                    description: Role of the authenticated user in this project
                 required:
                   - id
                   - name
                   - color
+                  - role
         "400":
           description: Invalid request
           content:
@@ -1578,10 +1585,17 @@ paths:
                         - violet
                         - orange
                         - cyan
+                    role:
+                      type: string
+                      enum:
+                        - owner
+                        - member
+                      description: Role of the authenticated user in this project
                   required:
                     - id
                     - name
                     - color
+                    - role
         "500":
           description: Could not list projects
           content:
@@ -1626,10 +1640,17 @@ paths:
                       - violet
                       - orange
                       - cyan
+                  role:
+                    type: string
+                    enum:
+                      - owner
+                      - member
+                    description: Role of the authenticated user in this project
                 required:
                   - id
                   - name
                   - color
+                  - role
         "400":
           description: Invalid request
           content:
@@ -1724,10 +1745,17 @@ paths:
                       - violet
                       - orange
                       - cyan
+                  role:
+                    type: string
+                    enum:
+                      - owner
+                      - member
+                    description: Role of the authenticated user in this project
                 required:
                   - id
                   - name
                   - color
+                  - role
         "400":
           description: Invalid request
           content:
@@ -1814,6 +1842,17 @@ paths:
                 required:
                   - error
                   - details
+        "403":
+          description: Only the project owner can delete the project
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
         "404":
           description: Project not found
           content:
@@ -1838,6 +1877,931 @@ paths:
                   - error
         "500":
           description: Could not delete project
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /projects/{id}/members:
+    get:
+      summary: List project members
+      description: Owner first, then by join date. Only visible to members of the project.
+      tags:
+        - Project Members
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Members returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    userId:
+                      type: string
+                      format: uuid
+                    username:
+                      type: string
+                    role:
+                      type: string
+                      enum:
+                        - owner
+                        - member
+                    joinedAt:
+                      type: string
+                      format: date-time
+                  required:
+                    - userId
+                    - username
+                    - role
+                    - joinedAt
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not list project members
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /projects/{id}/members/{userId}:
+    delete:
+      summary: Remove a project member or leave a project
+      description: The owner can remove any member. A member can only remove
+        themselves, which leaves the project. The owner cannot leave.
+      tags:
+        - Project Members
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: userId
+          in: path
+      responses:
+        "204":
+          description: Member removed
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "403":
+          description: Only the project owner can remove other members
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Project or member not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "409":
+          description: The project owner cannot leave the project
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not remove project member
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /projects/{id}/transfer-ownership:
+    post:
+      summary: Transfer project ownership to another member
+      description: Only the owner can transfer ownership, and only to an existing
+        member. The previous owner becomes a member.
+      tags:
+        - Project Members
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                  description: Id of the member who becomes the new owner
+              required:
+                - userId
+      responses:
+        "200":
+          description: Ownership transferred. Returns the project with the caller's new
+            role.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  color:
+                    type: string
+                    enum:
+                      - violet
+                      - orange
+                      - cyan
+                  role:
+                    type: string
+                    enum:
+                      - owner
+                      - member
+                    description: Role of the authenticated user in this project
+                required:
+                  - id
+                  - name
+                  - color
+                  - role
+        "400":
+          description: Invalid request, or a transfer to yourself
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: object
+                    properties:
+                      error:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            path:
+                              type: string
+                            message:
+                              type: string
+                          required:
+                            - path
+                            - message
+                    required:
+                      - error
+                      - details
+                  - type: object
+                    properties:
+                      error:
+                        type: string
+                    required:
+                      - error
+        "403":
+          description: Only the project owner can transfer ownership
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Project or member not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not transfer ownership
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /projects/{id}/invitations:
+    post:
+      summary: Invite a friend to a project
+      description: Only the project owner can invite, and only accepted friends can be
+        invited. The invitee becomes a member after accepting.
+      tags:
+        - Project Invitations
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                  description: Id of the friend to invite
+              required:
+                - userId
+      responses:
+        "201":
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  project:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      color:
+                        type: string
+                        enum:
+                          - violet
+                          - orange
+                          - cyan
+                    required:
+                      - id
+                      - name
+                      - color
+                  inviter:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      username:
+                        type: string
+                    required:
+                      - id
+                      - username
+                  invitee:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      username:
+                        type: string
+                    required:
+                      - id
+                      - username
+                  status:
+                    type: string
+                    enum:
+                      - pending
+                      - accepted
+                      - declined
+                  createdAt:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - project
+                  - inviter
+                  - invitee
+                  - status
+                  - createdAt
+        "400":
+          description: Invalid request, or an invitation to yourself
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: object
+                    properties:
+                      error:
+                        type: string
+                      details:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            path:
+                              type: string
+                            message:
+                              type: string
+                          required:
+                            - path
+                            - message
+                    required:
+                      - error
+                      - details
+                  - type: object
+                    properties:
+                      error:
+                        type: string
+                    required:
+                      - error
+        "403":
+          description: Not the project owner, or the user is not a friend
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "409":
+          description: User is already a member or already invited
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not create invitation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+    get:
+      summary: List pending invitations of a project
+      tags:
+        - Project Invitations
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Pending invitations returned, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    project:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        color:
+                          type: string
+                          enum:
+                            - violet
+                            - orange
+                            - cyan
+                      required:
+                        - id
+                        - name
+                        - color
+                    inviter:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        username:
+                          type: string
+                      required:
+                        - id
+                        - username
+                    invitee:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        username:
+                          type: string
+                      required:
+                        - id
+                        - username
+                    status:
+                      type: string
+                      enum:
+                        - pending
+                        - accepted
+                        - declined
+                    createdAt:
+                      type: string
+                      format: date-time
+                  required:
+                    - id
+                    - project
+                    - inviter
+                    - invitee
+                    - status
+                    - createdAt
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "404":
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not list invitations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /projects/{id}/invitations/{invitationId}:
+    delete:
+      summary: Withdraw a pending invitation
+      tags:
+        - Project Invitations
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: invitationId
+          in: path
+      responses:
+        "204":
+          description: Invitation withdrawn
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "403":
+          description: Only the project owner can withdraw invitations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Project or pending invitation not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not withdraw invitation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /project-invitations:
+    get:
+      summary: List your pending project invitations
+      tags:
+        - Project Invitations
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Pending invitations of the authenticated user, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    project:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        color:
+                          type: string
+                          enum:
+                            - violet
+                            - orange
+                            - cyan
+                      required:
+                        - id
+                        - name
+                        - color
+                    inviter:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        username:
+                          type: string
+                      required:
+                        - id
+                        - username
+                    invitee:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        username:
+                          type: string
+                      required:
+                        - id
+                        - username
+                    status:
+                      type: string
+                      enum:
+                        - pending
+                        - accepted
+                        - declined
+                    createdAt:
+                      type: string
+                      format: date-time
+                  required:
+                    - id
+                    - project
+                    - inviter
+                    - invitee
+                    - status
+                    - createdAt
+        "500":
+          description: Could not list invitations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /project-invitations/{id}/accept:
+    post:
+      summary: Accept a project invitation
+      description: Makes the authenticated user a member of the project and returns
+        the project.
+      tags:
+        - Project Invitations
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "200":
+          description: Invitation accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  color:
+                    type: string
+                    enum:
+                      - violet
+                      - orange
+                      - cyan
+                  role:
+                    type: string
+                    enum:
+                      - owner
+                      - member
+                    description: Role of the authenticated user in this project
+                required:
+                  - id
+                  - name
+                  - color
+                  - role
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "404":
+          description: Pending invitation not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not accept invitation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+  /project-invitations/{id}/decline:
+    post:
+      summary: Decline a project invitation
+      tags:
+        - Project Invitations
+      security:
+        - BearerAuth: []
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Invitation declined
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: string
+                        message:
+                          type: string
+                      required:
+                        - path
+                        - message
+                required:
+                  - error
+                  - details
+        "404":
+          description: Pending invitation not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "500":
+          description: Could not decline invitation
           content:
             application/json:
               schema:

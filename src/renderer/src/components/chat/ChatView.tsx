@@ -1,4 +1,4 @@
-import { MessageSquare, Users, X } from 'lucide-react'
+import { Contact, MessageSquare, X } from 'lucide-react'
 import { useState } from 'react'
 import type { ChatState, Conversation } from '../../hooks/useChat'
 import FriendsPanel from './FriendsPanel'
@@ -51,7 +51,7 @@ function ChatView({ chat, currentUserId }: ChatViewProps): React.JSX.Element {
             type="button"
           >
             <span aria-hidden="true" className="nav-icon">
-              <Users size={16} />
+              <Contact size={16} />
             </span>
             Freunde
             {incomingCount > 0 && (
@@ -161,7 +161,7 @@ function ChatView({ chat, currentUserId }: ChatViewProps): React.JSX.Element {
                 : 'Füge Freunde über ihren Benutzernamen hinzu, um zu chatten'}
             </p>
             <button className="primary-button" onClick={() => setShowFriends(true)} type="button">
-              <Users aria-hidden="true" size={16} /> Freunde verwalten
+              <Contact aria-hidden="true" size={16} /> Freunde verwalten
             </button>
           </div>
         )}
