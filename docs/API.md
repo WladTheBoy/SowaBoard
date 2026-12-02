@@ -1,6 +1,6 @@
 # API-Übersicht
 
-_Zuletzt aktualisiert: 2026-12-02 – Projektmitglieder und Einladungen_
+_Zuletzt aktualisiert: 2026-12-02 – Benutzereinstellungen mit Theme- und Akzentfarbe_
 
 Das Backend ist ein separates Projekt und nicht Teil dieses Repos. Diese Übersicht beruht auf `openapi/openapi.yaml` (OpenAPI 3.1). Die Detaildoku liefert die Spec bzw. die Swagger-UI des Backends.
 
@@ -21,7 +21,7 @@ Das Backend ist ein separates Projekt und nicht Teil dieses Repos. Diese Übersi
 | GET     | `/users`                                    | Benutzer auflisten                                          | ja   | nein (seit 2026-12-02, Zuständige kommen aus den Projektmitgliedern) |
 | POST    | `/users`                                    | Benutzer anlegen (nur Admins)                               | ja   | nein                                                                 |
 | GET     | `/users/{id}`                               | Benutzer abrufen                                            | ja   | nein                                                                 |
-| PATCH   | `/users/{id}`                               | Benutzer ändern (eigenes Konto, Admins alle und Rollen)     | ja   | nein                                                                 |
+| PATCH   | `/users/{id}`                               | Benutzer ändern (eigenes Konto, Admins alle und Rollen)     | ja   | ja (`SettingsView`: Name, E-Mail, Passwort, Farben)                  |
 | DELETE  | `/users/{id}`                               | Benutzer löschen                                            | ja   | nein                                                                 |
 | GET     | `/projects`                                 | Eigene Projekte (Eigentümer oder Mitglied) mit `role`       | ja   | ja (Board, KI)                                                       |
 | POST    | `/projects`                                 | Projekt anlegen, Ersteller wird Eigentümer                  | ja   | ja                                                                   |
@@ -80,8 +80,15 @@ Deutsche Meldungen in `useProjectMembers` und `useProjectInvitations`.
 - `DELETE /projects/{id}/invitations/{invitationId}`: 403, 404 (nicht mehr offen)
 - `POST /project-invitations/{id}/accept`: 404 (nicht mehr offen). Bei `decline` behandelt die App 404 als erledigt.
 
+## Statuscodes bei Benutzereinstellungen
+
+Deutsche Meldungen in `SettingsView` (`updateUser`).
+
+- `PATCH /users/{id}`: 400 (ungültige Eingaben), 403 (fremdes Konto ohne Admin-Recht), 404, 409 (Benutzername oder E-Mail vergeben). Gesendet werden nur geänderte Felder.
+
 ## Wichtige Felder
 
+- **Benutzer** (`/auth/me`, `/auth/login`, `/auth/register`, `/users`): `id`, `username`, `email`, `role` (`user` / `admin`), `themeColor` und `accentColor` (beide `#rrggbb`, kleingeschrieben, Pflichtfelder). Der Main-Prozess lehnt eine Anmeldeantwort mit anderem Format ab.
 - **Ticket:** `id` (UUID), `projectId` (UUID), `title`, `description`, `priority` (`Niedrig` / `Mittel` / `Hoch`), `assignee` (Benutzername), `status` (`todo` / `in-progress` / `done`), `label`
 - **Project:** `id`, `name`, `color` (`violet`, `orange`, `cyan`), `role` (`owner` / `member`, die eigene Rolle im Projekt)
 - **ProjectMember:** `userId`, `username`, `role` (`owner` / `member`), `joinedAt`

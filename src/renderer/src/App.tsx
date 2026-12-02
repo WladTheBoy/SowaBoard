@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Settings,
   SquareKanban,
   Trash2,
   Users,
@@ -30,16 +31,18 @@ import ChatView from './components/chat/ChatView'
 import Login from './components/Login'
 import PageEditor, { type Page } from './components/PageEditor'
 import ProjectMembersDialog from './components/ProjectMembersDialog'
+import SettingsView from './components/SettingsView'
 import { useChat } from './hooks/useChat'
 import { useProjectInvitations } from './hooks/useProjectInvitations'
 import { useProjectMembers } from './hooks/useProjectMembers'
+import { applyTheme, resetTheme } from './theme'
 
 type Project = paths['/projects']['get']['responses']['200']['content']['application/json'][number]
 type Ticket = paths['/tickets']['get']['responses']['200']['content']['application/json'][number]
 type AuthenticatedUser = paths['/auth/me']['get']['responses']['200']['content']['application/json']
 type TicketStatus = Ticket['status']
 type TicketPriority = Ticket['priority']
-type BoardView = 'board' | 'chats'
+type BoardView = 'board' | 'chats' | 'settings'
 
 type ProjectDialog =
   | { mode: 'create' }
@@ -70,10 +73,12 @@ function isOutside(container: Element, target: EventTarget | null): boolean {
 
 function Board({
   user,
-  onLogout
+  onLogout,
+  onUserUpdated
 }: {
   user: AuthenticatedUser
   onLogout: () => void
+  onUserUpdated: (user: AuthenticatedUser) => void
 }): React.JSX.Element {
   const [projects, setProjects] = useState<Project[]>([])
   const [tickets, setTickets] = useState<Ticket[]>([])
@@ -108,6 +113,8 @@ function Board({
   const ticketTitleInputRef = useRef<HTMLInputElement>(null)
   const chat = useChat(user.id)
   const isBoardView = view === 'board'
+  const isChatsView = view === 'chats'
+  const isSettingsView = view === 'settings'
   const chatBadgeCount = chat.unreadTotal + chat.requests.incoming.length
 
   const showBoard = (): void => {
@@ -588,8 +595,8 @@ function Board({
             <span className="nav-count">{projectTickets.length}</span>
           </button>
           <button
-            className={`nav-link${isBoardView ? '' : ' active'}`}
-            aria-current={isBoardView ? undefined : 'page'}
+            className={`nav-link${isChatsView ? ' active' : ''}`}
+            aria-current={isChatsView ? 'page' : undefined}
             onClick={() => setView('chats')}
             type="button"
           >
@@ -782,6 +789,16 @@ function Board({
             <span>Angemeldet</span>
           </div>
           <button
+            className={`icon-button user-menu user-settings${isSettingsView ? ' is-active' : ''}`}
+            aria-current={isSettingsView ? 'page' : undefined}
+            aria-label="Einstellungen"
+            onClick={() => setView('settings')}
+            title="Einstellungen"
+            type="button"
+          >
+            <Settings aria-hidden="true" size={16} />
+          </button>
+          <button
             className="icon-button user-menu"
             aria-label="Abmelden"
             onClick={onLogout}
@@ -805,7 +822,7 @@ function Board({
                 </strong>
               </>
             ) : (
-              <strong>Chats</strong>
+              <strong>{isChatsView ? 'Chats' : 'Einstellungen'}</strong>
             )}
           </div>
         </header>
@@ -832,8 +849,10 @@ function Board({
               </button>
             </p>
           )}
-          {!isBoardView ? (
+          {isChatsView ? (
             <ChatView chat={chat} currentUserId={user.id} />
+          ) : isSettingsView ? (
+            <SettingsView user={user} onUserUpdated={onUserUpdated} />
           ) : isLoading ? (
             <div className="empty-column">Daten werden vom Backend geladen...</div>
           ) : !activeProject && apiError ? (
@@ -1377,13 +1396,23 @@ function App(): React.JSX.Element {
     return () => setUnauthorizedHandler(() => {})
   }, [handleUnauthorized])
 
+  const themeColor = user?.themeColor
+  const accentColor = user?.accentColor
+  useEffect(() => {
+    if (themeColor && accentColor) {
+      applyTheme(themeColor, accentColor)
+      return
+    }
+    resetTheme()
+  }, [themeColor, accentColor])
+
   const logout = (): void => {
     clearAccessToken()
     setUser(null)
   }
 
   if (!user) return <Login onAuthenticated={setUser} />
-  return <Board key={user.id} user={user} onLogout={logout} />
+  return <Board key={user.id} user={user} onLogout={logout} onUserUpdated={setUser} />
 }
 
 export default App

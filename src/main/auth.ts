@@ -1,4 +1,4 @@
-import { type AuthSession, isUserRole } from '../shared/auth'
+import { type AuthSession, isHexColor, isUserRole } from '../shared/auth'
 import { isRecord } from '../shared/guards'
 import { apiBaseUrl } from './api'
 
@@ -53,7 +53,8 @@ async function authenticate(
   }
 
   const role = body.user.role
-  if (!isUserRole(role)) {
+  const { themeColor, accentColor } = body.user
+  if (!isUserRole(role) || !isHexColor(themeColor) || !isHexColor(accentColor)) {
     throw new Error('Das Backend hat eine ungültige Anmeldeantwort zurückgegeben.')
   }
 
@@ -65,7 +66,9 @@ async function authenticate(
       id: body.user.id,
       username: body.user.username,
       email: body.user.email,
-      role
+      role,
+      themeColor,
+      accentColor
     }
   }
 }

@@ -34,6 +34,7 @@
   --accent-hover: #2e73c4;
   --accent-soft: #e4effb;
   --accent-text: #24558a;
+  --accent-contrast: #ffffff;
   --focus-ring: rgba(58, 136, 224, 0.35);
 
   /* Marke */
@@ -45,6 +46,7 @@
   /* Status */
   --danger: #b94a48;
   --danger-soft: #f8e9e6;
+  --danger-contrast: #ffffff;
 
   /* Abstände */
   --space-1: 4px;
@@ -113,7 +115,7 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 2px solid #398bd2;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -221,11 +223,11 @@ select:focus-visible {
 }
 
 .login-error {
-  border: 1px solid #e8c9bc;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
   border-radius: 5px;
   padding: 9px 11px;
-  background: #faf0ea;
-  color: #844d37;
+  background: var(--danger-soft);
+  color: color-mix(in srgb, var(--danger) 70%, var(--text-primary));
   font-size: 12px;
   line-height: 1.5;
 }
@@ -235,12 +237,15 @@ select:focus-visible {
 }
 
 .primary-button {
+  border-color: var(--accent);
   border-radius: 6px;
   background: var(--accent);
   box-shadow: none;
+  color: var(--accent-contrast);
 }
 
 .primary-button:hover {
+  border-color: var(--accent-hover);
   background: var(--accent-hover);
   box-shadow: none;
 }
@@ -767,6 +772,11 @@ select:focus-visible {
   width: 28px;
   height: 28px;
   color: var(--text-muted);
+}
+
+.user-menu.is-active {
+  background: var(--surface-raised);
+  color: var(--text-primary);
 }
 
 /* Kopfbereich */
@@ -1323,13 +1333,15 @@ select:focus-visible {
 
   .sidebar-bottom {
     width: 100%;
+    flex-direction: column;
     justify-content: center;
+    gap: var(--space-2);
     padding-right: 0;
     padding-left: 0;
   }
 
   .user-details,
-  .user-menu {
+  .user-menu:not(.user-settings) {
     display: none;
   }
 
@@ -1883,6 +1895,7 @@ select:focus-visible {
 .modal-actions .danger-button {
   border-color: var(--danger);
   background: var(--danger);
+  color: var(--danger-contrast);
 }
 
 .modal-actions .danger-button:hover:not(:disabled) {
@@ -2074,6 +2087,7 @@ select:focus-visible {
 .members-confirm-actions .danger-button {
   border-color: var(--danger);
   background: var(--danger);
+  color: var(--danger-contrast);
 }
 
 .members-confirm-actions .danger-button:hover:not(:disabled) {
@@ -2924,5 +2938,155 @@ select:focus-visible {
 
   .friends-item {
     flex-wrap: wrap;
+  }
+}
+
+/*
+ * Einstellungen
+ * Bereichsliste links, Formular rechts. Jeder Selektor ist genau einmal definiert.
+ * Die Navigation ist wie die Chatliste neutral, Akzent nur bei Fokus, Button und Hinweis.
+ */
+
+.settings-view {
+  --settings-nav-width: 200px;
+  --settings-content-width: 480px;
+
+  display: grid;
+  align-items: start;
+  grid-template-columns: var(--settings-nav-width) minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-nav-link {
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.settings-nav-link:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.settings-nav-link.active {
+  background: var(--surface-hover);
+  box-shadow: inset 0 0 0 1px var(--border-default);
+  color: var(--text-primary);
+}
+
+.settings-content {
+  min-width: 0;
+}
+
+.settings-section {
+  display: flex;
+  max-width: var(--settings-content-width);
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.settings-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.settings-hint,
+.settings-warning,
+.settings-saved {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.settings-hint {
+  color: var(--text-secondary);
+}
+
+.settings-warning {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+}
+
+.settings-saved {
+  color: var(--accent-text);
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.settings-form .form-field {
+  flex: 0 0 auto;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.settings-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.settings-color-inputs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.form-field .settings-color-picker {
+  width: 40px;
+  flex: 0 0 auto;
+  padding: var(--space-1);
+  cursor: pointer;
+}
+
+.settings-color-picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.settings-color-picker::-webkit-color-swatch {
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+
+.form-field .settings-color-hex {
+  width: 128px;
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 640px) {
+  .settings-view {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .settings-nav {
+    flex-flow: row wrap;
   }
 }

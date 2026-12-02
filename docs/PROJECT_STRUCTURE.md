@@ -1,10 +1,10 @@
 # Projektstruktur
 
-_Zuletzt aktualisiert: 2026-12-02 – Projektmitglieder und Einladungen_
+_Zuletzt aktualisiert: 2026-12-02 – Einstellungen mit Theme- und Akzentfarbe_
 
 ## Überblick
 
-SowaBoard ist eine Electron-Desktop-App (React 19, TypeScript, electron-vite) zur Verwaltung von Projekten, Tickets (Kanban-Board) und Dokumentationsseiten pro Projekt. Projekte haben einen Eigentümer und Mitglieder. Der Eigentümer lädt Freunde ein, die nach dem Annehmen mitarbeiten. Benutzer können sich gegenseitig als Freunde hinzufügen und mit Freunden 1:1 chatten. Neue Nachrichten kommen per Polling, ein WebSocket ist noch nicht eingebaut. Ein KI-Chat ist geplant, aber derzeit nicht eingebaut. Das Backend ist **nicht Teil dieses Repos**: Es läuft als separater Server (Standard `http://localhost:3000`, PostgreSQL laut `/health/db`). Der Vertrag zwischen App und Backend ist `openapi/openapi.yaml`, aus dem die TypeScript-Typen für den Renderer generiert werden. Alle Backend-Requests laufen vom Renderer über IPC durch den Main-Prozess.
+SowaBoard ist eine Electron-Desktop-App (React 19, TypeScript, electron-vite) zur Verwaltung von Projekten, Tickets (Kanban-Board) und Dokumentationsseiten pro Projekt. Projekte haben einen Eigentümer und Mitglieder. Der Eigentümer lädt Freunde ein, die nach dem Annehmen mitarbeiten. Benutzer können sich gegenseitig als Freunde hinzufügen und mit Freunden 1:1 chatten. Neue Nachrichten kommen per Polling, ein WebSocket ist noch nicht eingebaut. Jeder Benutzer hat eine eigene Theme- und Akzentfarbe (auch dunkel), die er in den Einstellungen zusammen mit Name, E-Mail und Passwort ändert. Ein KI-Chat ist geplant, aber derzeit nicht eingebaut. Das Backend ist **nicht Teil dieses Repos**: Es läuft als separater Server (Standard `http://localhost:3000`, PostgreSQL laut `/health/db`). Der Vertrag zwischen App und Backend ist `openapi/openapi.yaml`, aus dem die TypeScript-Typen für den Renderer generiert werden. Alle Backend-Requests laufen vom Renderer über IPC durch den Main-Prozess.
 
 ## Verzeichnisbaum
 
@@ -26,7 +26,7 @@ SowaBoard/
 │   │   └── index.d.ts            # Typen für window.electron
 │   ├── shared/                   # Typen, die Main, Preload und Renderer teilen
 │   │   ├── api.ts                # ApiRequest / ApiResponse
-│   │   ├── auth.ts               # AuthSession / AuthenticatedUser / UserRole, Guard isUserRole
+│   │   ├── auth.ts               # AuthSession / AuthenticatedUser (inkl. themeColor, accentColor) / UserRole, Guards isUserRole und isHexColor
 │   │   └── guards.ts             # Gemeinsame Type Guards (isRecord)
 │   └── renderer/
 │       ├── index.html            # HTML-Einstieg inkl. CSP
@@ -34,6 +34,7 @@ SowaBoard/
 │           ├── main.tsx          # React-Einstieg
 │           ├── App.tsx           # App (Login/Board) und Board-Komponente
 │           ├── env.d.ts          # Typen für import.meta.env
+│           ├── theme.ts          # applyTheme / resetTheme: leitet aus Theme- und Akzentfarbe alle Tokens ab
 │           ├── api/
 │           │   ├── client.ts     # openapi-fetch-Client, Token-Handling
 │           │   └── generated/schema.d.ts  # generiert, nicht von Hand ändern
@@ -49,6 +50,7 @@ SowaBoard/
 │               ├── Login.tsx     # Anmelden / Registrieren: Navy-Seite mit Produktaussage und Feature-Liste, Formular mit Passwort-Toggle, E-Mail-Feld nur beim Registrieren
 │               ├── PageEditor.tsx# Tiptap-Editor für Dokumentationsseiten
 │               ├── ProjectMembersDialog.tsx  # Mitglieder, Einladen, Entfernen, Eigentümer übertragen
+│               ├── SettingsView.tsx  # Einstellungen: Profil, Darstellung, Sicherheit
 │               └── chat/
 │                   ├── ChatView.tsx      # Chat-Ansicht: Chatliste links, Verlauf / Freunde / Leerzustand rechts
 │                   ├── MessageThread.tsx # Verlauf eines Chats mit Eingabe
@@ -64,7 +66,7 @@ SowaBoard/
 
 - **Einstiegspunkt:** `src/renderer/src/main.tsx` rendert `App` aus `App.tsx` im StrictMode.
 - **Routing:** keins. `App` zeigt `Login`, solange kein Benutzer angemeldet ist, sonst `Board`. Innerhalb des Boards wird über State umgeschaltet:
-  - `view: 'board' | 'chats'` (Typ `BoardView`). Der Sidebar-Eintrag "Chats" setzt `chats`, und dann ersetzt `ChatView` den Inhaltsbereich. `showBoard()` schaltet zurück und schließt den offenen Chat. Aufgerufen wird es von "Board", von Projekten, vom Seitenbaum und von "Neue Seite". Aktiv-Markierungen von Board, Projekten und Seiten gelten nur in der Board-Ansicht.
+  - `view: 'board' | 'chats' | 'settings'` (Typ `BoardView`). Der Zahnrad-Button im Benutzerbereich unten links (`.sidebar-bottom`, vor "Abmelden", Klassen `user-menu user-settings`) setzt `settings`, und dann zeigt der Inhaltsbereich `SettingsView`. Aktiv ist er mit `is-active` und `aria-current`. In der eingeklappten Sidebar (unter 780px) steht er als einziger Button unter dem Avatar, "Abmelden" ist dort ausgeblendet. Der Eintrag "Chats" setzt `chats`, und dann ersetzt `ChatView` den Inhaltsbereich. `showBoard()` schaltet zurück und schließt den offenen Chat. Aufgerufen wird es von "Board", von Projekten, vom Seitenbaum und von "Neue Seite". Aktiv-Markierungen von Board, Projekten und Seiten gelten nur in der Board-Ansicht.
   - In der Board-Ansicht: Ist `selectedPageId` gesetzt, erscheint der `PageEditor`, sonst das Kanban-Board.
 - **State-Management:** nur lokaler React-State (`useState`) in `Board`. Kein globaler Store. Projekte, Tickets und Seiten werden beim Start über `loadBoard()` parallel geladen (`/users` wird seit 2026-12-02 nicht mehr geladen). Danach werden sie nach jeder Mutation lokal aktualisiert. Chat-, Mitglieder- und Einladungs-State liegt in Hooks, die `Board` aufruft (siehe unten).
 - **Projekte, Rollen und Mitglieder:**
@@ -90,10 +92,14 @@ SowaBoard/
   - **Lesestatus:** Ein Chat wird beim Öffnen und bei neuen Nachrichten des Partners als gelesen markiert.
   - **Badge:** Der Sidebar-Eintrag "Chats" zeigt `unreadTotal` plus offene eingehende Anfragen.
 - **API-Zugriff:** ausschließlich über `api` aus `api/client.ts` (`openapi-fetch`, typisiert über `paths` aus `generated/schema.d.ts`). Datentypen werden aus `paths[...]` abgeleitet, zum Beispiel `Ticket`, `Project`, `Page`. Hilfsfunktionen: `requireApiData`, `throwOnApiError`, `apiErrorMessage`.
-- **Auth im Renderer:** Access-Token und Ablaufzeit liegen nur im Speicher (`setAccessToken`/`clearAccessToken`). Der Bearer-Header wird per Middleware gesetzt. Bei 401 oder abgelaufenem Token ruft der Client `onUnauthorized` auf, und `App` meldet den Benutzer ab. Nach einem Neustart muss man sich neu anmelden. Der angemeldete Benutzer hat `id`, `username`, `email` (`string | null`, null bei Altkonten ohne E-Mail) und `role` (`user` / `admin`). Die Benutzerrolle (`user` / `admin`) wird im UI noch nicht verwendet. Davon zu unterscheiden ist die Projektrolle (`owner` / `member`), siehe oben.
+- **Auth im Renderer:** Access-Token und Ablaufzeit liegen nur im Speicher (`setAccessToken`/`clearAccessToken`). Der Bearer-Header wird per Middleware gesetzt. Bei 401 oder abgelaufenem Token ruft der Client `onUnauthorized` auf, und `App` meldet den Benutzer ab. Nach einem Neustart muss man sich neu anmelden. Der angemeldete Benutzer hat `id`, `username`, `email` (`string | null`, null bei Altkonten ohne E-Mail) und `role` (`user` / `admin`), `themeColor` und `accentColor` (`#rrggbb`). `App` ruft per Effekt `applyTheme` auf, solange ein Benutzer angemeldet ist, sonst `resetTheme` (Login, Abmelden und 401 sind damit abgedeckt). Änderungen aus den Einstellungen kommen über `onUserUpdated` (`setUser`) zurück. Die Benutzerrolle (`user` / `admin`) wird im UI noch nicht verwendet. Davon zu unterscheiden ist die Projektrolle (`owner` / `member`), siehe oben.
 - **Wichtige Komponenten:**
   - `Board` (in `App.tsx`): Sidebar mit Projekten und Seitenbaum, Kanban mit drei Spalten (`todo`, `in-progress`, `done`, angezeigt als "Zu erledigen", "In Arbeit", "Erledigt"), Drag-and-drop, Dialoge für Tickets und Projekte. Der Kopf zeigt Projekttitel, die Zusammenfassung "X Tickets, Y in Arbeit", die Suche und "Ticket erstellen" in einer Zeile. Bei wenig Platz brechen Suche und Button in eine zweite Zeile um. Tickets werden über diesen Button oder "Ticket hinzufügen" unter jeder Spalte angelegt.
   - `PageEditor`: Tiptap (StarterKit, Markdown, Placeholder), speichert Markdown. Autosave 800 ms nach der letzten Änderung, außerdem beim Verlassen des Editors und manuell. Gespeichert wird über eine Promise-Warteschlange. Kopf mit Speicherstatus, "Speichern", "Neue Unterseite" und "Löschen". Löschen fragt über einen eigenen Dialog (Klassen aus dem Abschnitt "Dialoge"). Die Toolbar nutzt lucide-Icons mit `aria-label` und `title`. Props: `page`, `onSave`, `onDelete`, `onCreateChild`.
+  - `SettingsView` (Props `user`, `onUserUpdated`): Bereichsliste links (`SECTIONS`), Inhalt rechts. Weitere Bereiche kommen als Eintrag in `SECTIONS` plus Komponente dazu. Alle Änderungen laufen über `updateUser` (`PATCH /users/{id}`, nur geänderte Felder, deutsche Meldungen pro Statuscode).
+    - **Profil:** Benutzername (3 bis 50 Zeichen) und E-Mail (getrimmt, kleingeschrieben, nicht leer).
+    - **Darstellung:** `ColorField` (Farbwähler und Hex-Feld) für Theme- und Akzentfarbe. Der Entwurf wird per Effekt live mit `applyTheme` angewendet, beim Verlassen und nach dem Speichern gilt wieder der gespeicherte Stand. "Auf Standard zurücksetzen" setzt den Entwurf auf `#f7f6f1` und `#3a88e0`. Warnung bei einem Kontrast unter 3 zwischen beiden Farben.
+    - **Sicherheit:** neues Passwort mit Wiederholung (8 bis 128 Zeichen). Ein Feld für das alte Passwort gibt es nicht, die Spec sieht keins vor.
   - `ChatView` (Props `chat`, `currentUserId`): Links stehen der Umschalter "Freunde" (mit Badge für offene Anfragen) und die Chatliste (Partner, Vorschau mit "Du: " bei eigenen Nachrichten, Zeit, Ungelesen-Zähler). Rechts steht je nach Zustand `FriendsPanel`, `MessageThread` oder ein Leerzustand. Fehler aus `useChat` erscheinen oben rechts und lassen sich schließen.
   - `MessageThread`:
     - Wird mit `key={conversation.id}` gerendert, sodass Entwurf, Scrollposition und Fokus beim Chat-Wechsel zurückgesetzt werden.
@@ -125,6 +131,8 @@ SowaBoard/
      - Der Fokusring in der scrollenden Chatliste liegt innen (`outline-offset: -2px`).
      - Die Textarea wächst per `field-sizing: content` von 40 bis 160px.
      - Responsive: Bei 500px stehen Liste und Verlauf untereinander. Es gibt keine Umschaltung "nur Liste oder nur Chat".
+  8. **Abschnitt „Einstellungen"** (`.settings-*`, am Dateiende): Jeder Selektor ist genau einmal definiert. Lokale Variablen auf `.settings-view` (`--settings-nav-width`, `--settings-content-width`). Navigation neutral wie die Chatliste, Akzent nur bei Fokus, Button und Erfolgsmeldung. Ab 640px stehen Navigation und Inhalt untereinander.
+  - **Theme:** `theme.ts` überschreibt zur Laufzeit als Inline-Variablen auf `:root`: `--surface-*`, `--border-*`, `--text-*`, `--accent`, `--accent-hover`, `--accent-soft`, `--accent-text`, `--accent-contrast`, `--focus-ring`, `--danger`, `--danger-soft`, `--danger-contrast` und `color-scheme`. Die Werte in `main.css` sind der Standard. Neue Regeln müssen diese Tokens verwenden, sonst folgen sie dem Theme nicht. Entscheidung siehe `docs/decisions/0003-benutzer-theme.md`.
 - **Gemeinsame Klassen:** `.app-brand` (Sidebar und Login), `.primary-button` (Board, Dialoge, Login), `.login-error` (Board und Login). Bereichsspezifische Regeln für diese Klassen werden eingegrenzt, zum Beispiel über `.sidebar .app-brand`, `.login-brand` oder `.login-submit`.
 - **Icons:** `lucide-react` (siehe `docs/decisions/0001-icons-lucide-react.md`). Icons werden als Komponente mit `size` und `aria-hidden="true"` eingebunden. Im Chat: `MessageSquare` (Sidebar-Eintrag, "Chat öffnen", Leerzustand), `Contact` (Freunde-Umschalter, "Freunde verwalten"), `UserPlus` (Anfrage senden), `UserMinus` (Freund entfernen), `Send`, `RotateCw` (Erneut senden). Bei Projekten: `Users` steht nur für Mitglieder (Menü, Kopf), `UserPlus` für Einladen, `UserMinus` für Entfernen, `Crown` für "Zum Eigentümer machen", `LogOut` für "Projekt verlassen". Unicode-Zeichen als Icons kommen nur noch außerhalb von Board und Sidebar vor (Dialoge, Seiteneditor).
 
@@ -220,4 +228,7 @@ Diese Punkte sind nur dokumentiert, nicht behoben.
 - **Benutzerrollen ungenutzt:** Die Spec kennt `role` (`user` / `admin`) und Admin-Rechte für `/users`. Das Frontend reicht diese Rolle nur durch.
 - **Projekte ohne Live-Aktualisierung:** Wird jemand entfernt, wechselt der Eigentümer oder benennt ein anderes Mitglied das Projekt um, sieht der andere Client das erst beim nächsten `loadBoard()`. Bis dahin schlagen Aktionen in einem Projekt, aus dem man entfernt wurde, mit 404 fehl. Abhilfe wäre Polling von `/projects` oder später der WebSocket.
 - **Zuständige nur im UI eingeschränkt:** "Zugewiesen an" bietet nur Mitglieder an. Das Backend prüft laut Spec nicht, ob `assignee` Mitglied ist.
+- **Abmelden in der eingeklappten Sidebar nicht erreichbar:** Unter 780px blendet das CSS den Abmelden-Button aus, nur das Zahnrad bleibt. Der Benutzer kann sich dort nur über eine breitere Ansicht abmelden.
+- **Theme nicht überall tokenisiert:** Der Select-Pfeil (`#929388` im SVG), die Schatten und der Dialog-Hintergrund (`rgba(41, 46, 41, ...)`), die Label-Chips (feste Pastellfarben) und mehrere Altlasten am Anfang von `main.css` folgen dem Benutzer-Theme nicht. Bei dunklen Themes kann das auffallen. Die Login-Seite nutzt immer den Standard.
+- **Theme nicht im laufenden Betrieb geprüft:** Die Farbableitung in `theme.ts` ist nur über Typecheck und Biome abgesichert, nicht mit echten dunklen Themes getestet.
 - **Doppelter Code:** `requestError` (Statuscode zu deutscher Meldung) steht in `useChat.ts` und `useProjectMembers.ts`. Die rote Bestätigung `.members-confirm-actions .danger-button` wiederholt die Werte von `.modal-actions .danger-button`.

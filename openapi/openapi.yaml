@@ -153,12 +153,20 @@ paths:
                       - user
                   isDeleted:
                     type: boolean
+                  themeColor:
+                    type: string
+                    description: "Background color as #rrggbb"
+                  accentColor:
+                    type: string
+                    description: "Accent color as #rrggbb"
                 required:
                   - id
                   - username
                   - email
                   - role
                   - isDeleted
+                  - themeColor
+                  - accentColor
         "400":
           description: Invalid request
           content:
@@ -252,12 +260,20 @@ paths:
                         - user
                     isDeleted:
                       type: boolean
+                    themeColor:
+                      type: string
+                      description: "Background color as #rrggbb"
+                    accentColor:
+                      type: string
+                      description: "Accent color as #rrggbb"
                   required:
                     - id
                     - username
                     - email
                     - role
                     - isDeleted
+                    - themeColor
+                    - accentColor
         "500":
           description: Could not list users
           content:
@@ -310,12 +326,20 @@ paths:
                       - user
                   isDeleted:
                     type: boolean
+                  themeColor:
+                    type: string
+                    description: "Background color as #rrggbb"
+                  accentColor:
+                    type: string
+                    description: "Accent color as #rrggbb"
                 required:
                   - id
                   - username
                   - email
                   - role
                   - isDeleted
+                  - themeColor
+                  - accentColor
         "400":
           description: Invalid request
           content:
@@ -401,6 +425,16 @@ paths:
                   enum:
                     - admin
                     - user
+                themeColor:
+                  type: string
+                  pattern: ^#[0-9a-f]{6}$
+                  example: "#213b59"
+                  description: "Hex color as #rrggbb, stored lowercase"
+                accentColor:
+                  type: string
+                  pattern: ^#[0-9a-f]{6}$
+                  example: "#213b59"
+                  description: "Hex color as #rrggbb, stored lowercase"
       responses:
         "200":
           description: User updated
@@ -428,12 +462,20 @@ paths:
                       - user
                   isDeleted:
                     type: boolean
+                  themeColor:
+                    type: string
+                    description: "Background color as #rrggbb"
+                  accentColor:
+                    type: string
+                    description: "Accent color as #rrggbb"
                 required:
                   - id
                   - username
                   - email
                   - role
                   - isDeleted
+                  - themeColor
+                  - accentColor
         "400":
           description: Invalid request
           content:
@@ -652,11 +694,19 @@ paths:
                         enum:
                           - admin
                           - user
+                      themeColor:
+                        type: string
+                        description: "Background color as #rrggbb"
+                      accentColor:
+                        type: string
+                        description: "Accent color as #rrggbb"
                     required:
                       - id
                       - username
                       - email
                       - role
+                      - themeColor
+                      - accentColor
                 required:
                   - accessToken
                   - tokenType
@@ -765,11 +815,19 @@ paths:
                         enum:
                           - admin
                           - user
+                      themeColor:
+                        type: string
+                        description: "Background color as #rrggbb"
+                      accentColor:
+                        type: string
+                        description: "Accent color as #rrggbb"
                     required:
                       - id
                       - username
                       - email
                       - role
+                      - themeColor
+                      - accentColor
                 required:
                   - accessToken
                   - tokenType
@@ -852,11 +910,19 @@ paths:
                     enum:
                       - admin
                       - user
+                  themeColor:
+                    type: string
+                    description: "Background color as #rrggbb"
+                  accentColor:
+                    type: string
+                    description: "Accent color as #rrggbb"
                 required:
                   - id
                   - username
                   - email
                   - role
+                  - themeColor
+                  - accentColor
         "401":
           description: Missing, expired, or invalid JWT
           content:

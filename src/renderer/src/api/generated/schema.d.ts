@@ -136,6 +136,10 @@ export interface paths {
                             /** @enum {string} */
                             role: "admin" | "user";
                             isDeleted: boolean;
+                            /** @description Background color as #rrggbb */
+                            themeColor: string;
+                            /** @description Accent color as #rrggbb */
+                            accentColor: string;
                         }[];
                     };
                 };
@@ -201,6 +205,10 @@ export interface paths {
                             /** @enum {string} */
                             role: "admin" | "user";
                             isDeleted: boolean;
+                            /** @description Background color as #rrggbb */
+                            themeColor: string;
+                            /** @description Accent color as #rrggbb */
+                            accentColor: string;
                         };
                     };
                 };
@@ -297,6 +305,10 @@ export interface paths {
                             /** @enum {string} */
                             role: "admin" | "user";
                             isDeleted: boolean;
+                            /** @description Background color as #rrggbb */
+                            themeColor: string;
+                            /** @description Accent color as #rrggbb */
+                            accentColor: string;
                         };
                     };
                 };
@@ -451,6 +463,16 @@ export interface paths {
                         password?: string;
                         /** @enum {string} */
                         role?: "admin" | "user";
+                        /**
+                         * @description Hex color as #rrggbb, stored lowercase
+                         * @example #213b59
+                         */
+                        themeColor?: string;
+                        /**
+                         * @description Hex color as #rrggbb, stored lowercase
+                         * @example #213b59
+                         */
+                        accentColor?: string;
                     };
                 };
             };
@@ -473,6 +495,10 @@ export interface paths {
                             /** @enum {string} */
                             role: "admin" | "user";
                             isDeleted: boolean;
+                            /** @description Background color as #rrggbb */
+                            themeColor: string;
+                            /** @description Accent color as #rrggbb */
+                            accentColor: string;
                         };
                     };
                 };
@@ -592,6 +618,10 @@ export interface paths {
                                 email: string | null;
                                 /** @enum {string} */
                                 role: "admin" | "user";
+                                /** @description Background color as #rrggbb */
+                                themeColor: string;
+                                /** @description Accent color as #rrggbb */
+                                accentColor: string;
                             };
                         };
                     };
@@ -689,6 +719,10 @@ export interface paths {
                                 email: string | null;
                                 /** @enum {string} */
                                 role: "admin" | "user";
+                                /** @description Background color as #rrggbb */
+                                themeColor: string;
+                                /** @description Accent color as #rrggbb */
+                                accentColor: string;
                             };
                         };
                     };
@@ -772,6 +806,10 @@ export interface paths {
                             email: string | null;
                             /** @enum {string} */
                             role: "admin" | "user";
+                            /** @description Background color as #rrggbb */
+                            themeColor: string;
+                            /** @description Accent color as #rrggbb */
+                            accentColor: string;
                         };
                     };
                 };

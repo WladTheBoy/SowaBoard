@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-02 – Einstellungen als Zahnrad im Benutzerbereich
+
+**Typ:** refactor
+
+**Zusammenfassung:** Die Einstellungen öffnen sich jetzt über einen Zahnrad-Button unten links neben "Abmelden". Der Eintrag in der Hauptnavigation entfällt. In der eingeklappten Sidebar bleibt der Zahnrad-Button sichtbar.
+
+**Geänderte Dateien:**
+
+- `src/renderer/src/App.tsx` – Nav-Eintrag entfernt, Zahnrad-Button im Benutzerbereich
+- `src/renderer/src/assets/main.css` – `.user-menu.is-active`, eingeklappte Sidebar mit Spalte und sichtbarem Zahnrad
+  **Hinweise:** In der eingeklappten Sidebar ist "Abmelden" weiterhin ausgeblendet (war schon vorher so).
+
+## 2026-12-02 – Einstellungen mit Theme- und Akzentfarbe
+
+**Typ:** feat
+
+**Zusammenfassung:** Jeder Benutzer hat jetzt eine eigene Theme- und Akzentfarbe, die nach der Anmeldung die ganze App einfärbt, auch mit dunklen Farben. Eine neue Einstellungsansicht ändert Benutzername, E-Mail, Passwort und beide Farben, mit Live-Vorschau und Kontrastwarnung.
+
+**Geänderte Dateien:**
+
+- `openapi/openapi.yaml`, `src/renderer/src/api/generated/schema.d.ts` – `themeColor` und `accentColor` im Benutzer und in `PATCH /users/{id}` (vom Entwickler generiert)
+- `src/shared/auth.ts` – `themeColor` und `accentColor` in `AuthenticatedUser`, Guard `isHexColor`
+- `src/main/auth.ts` – Farben der Anmeldeantwort prüfen und durchreichen
+- `src/renderer/src/theme.ts` – neu: `applyTheme` / `resetTheme`, Ableitung aller Flächen-, Rahmen-, Text- und Akzent-Tokens aus zwei Farben mit Kontrastkorrektur
+- `src/renderer/src/components/SettingsView.tsx` – neu: Bereiche Profil, Darstellung, Sicherheit
+- `src/renderer/src/App.tsx` – Theme per Effekt anwenden, Ansicht `settings`, Sidebar-Eintrag, `onUserUpdated`
+- `src/renderer/src/assets/main.css` – Abschnitt "Einstellungen", Tokens `--accent-contrast` und `--danger-contrast`; Primärbutton, Fokusring, Fehlerbox und rote Buttons folgen dem Theme
+  **Hinweise:**
+  - Das Backend muss die Farben liefern, sonst schlägt die Anmeldung mit "ungültige Anmeldeantwort" fehl.
+  - Nicht tokenisiert und damit theme-unabhängig: Select-Pfeil, Schatten, Label-Chips, Altlasten am Anfang von `main.css`, Login-Seite.
+  - Kein Feld für das alte Passwort, weil die Spec keins vorsieht.
+  - Nicht im laufenden Betrieb geprüft (Typecheck und Biome für `src` bestanden).
+
 ## 2026-12-02 – Projektmitglieder und Einladungen
 
 **Typ:** feat
